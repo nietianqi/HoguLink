@@ -3,7 +3,7 @@ const words = {
   title: ['指名料とキャンセル規定', 'Nomination fee & cancellation policy', '指名费与取消政策'],
   fee: ['店舗の指名料（円）', 'Shop nomination fee (JPY)', '本店指名费（日元）'],
   feeHelp: [
-    '0〜200,000円。指名なしは常に0円、同意済みの改派でも指名料は免除されます。',
+    '0〜200,000円。指名なしは常に0円、同意済みの担当変更でも指名料は免除されます。',
     'JPY 0–200,000. Shop-assigned visits have no nomination fee; agreed replacements waive it.',
     '可设为 0–200,000 日元。不指名始终为 0，顾客同意改派后免指名费。',
   ],

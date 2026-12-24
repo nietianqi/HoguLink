@@ -140,6 +140,8 @@ export type FavoriteItem = {
   listingId: string;
   version: number;
   available: boolean;
+  /** Set only while the shop has paused new bookings, so the customer can still tell what was saved. */
+  pausedName?: Localized;
   createdAt: number;
   listing: Listing | null;
   store: PublicStore | null;

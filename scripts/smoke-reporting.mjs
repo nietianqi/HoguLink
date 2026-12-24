@@ -111,6 +111,8 @@ for (const event of ['EN_ROUTE', 'ARRIVED', 'START', 'COMPLETE']) {
   b = await call(s, `staff/tasks/${b.id}/events`, { version: b.version, event });
 }
 b = await confirmVisit(c, b);
+check(!('platformFee' in b), 'The shop commission is not sent to the customer');
+b = await call(m, `bookings/${b.id}`);
 // The capture is posted after the real service duration, which can be on a later Japan date.
 params.set('to', new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10));
 w = await workspace();

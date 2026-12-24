@@ -144,6 +144,8 @@ test('HTTP exception workflows use authenticated parties, server clocks and atom
         const customerView = await request(`bookings/${b.id}`, customer);
         assert.equal(customerView.status, 200);
         assert.equal(customerView.body.capturedAmount, 0);
+        for (const field of ['platformFee', 'captureFeeRateBps'])
+          assert.equal(field in customerView.body, false, field);
         assert.equal((await action('CONFIRM', staffCookie)).status, 403);
       },
     );

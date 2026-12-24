@@ -140,6 +140,7 @@ test('tiered policy copy shows both thresholds and rates in every supported lang
   for (const locale of ['ja', 'en', 'zh-cn'] as const) {
     const text = policyText(locale, p, 'SCHEDULED');
     for (const part of ['24', '3', '30%', '50%']) assert(text.includes(part));
+    assert.match(text, /店舗の受付前|before the shop accepts|店铺受理前/);
     assert(!text.includes('undefined'));
   }
 });

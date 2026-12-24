@@ -225,9 +225,9 @@ const words = {
   ],
   policy: ['キャンセルポリシー（デモ）', 'Cancellation policy (demo)', '取消政策（演示）'],
   policyText: [
-    '開始2時間前まで無料。それ以降のお客様都合のキャンセルは、交通費を除く金額の30%。店舗都合・改派辞退は無料。',
-    'Free until 2 hours before the visit. Later customer cancellations: 30% excluding travel. Shop cancellations and declined replacements are free.',
-    '开始前 2 小时可免费取消。此后顾客原因取消收取交通费以外金额的 30%；店铺原因或拒绝改派免费。',
+    '開始2時間前まで無料。それ以降のお客様都合のキャンセルは、交通費を除く金額の30%。店舗の受付前のキャンセル、店舗都合、担当変更の辞退は無料。',
+    'Free until 2 hours before the visit. Later customer cancellations: 30% excluding travel. Cancelling before the shop accepts, shop cancellations and declined replacements are free.',
+    '开始前 2 小时可免费取消。此后顾客原因取消收取交通费以外金额的 30%；店铺受理前取消、店铺原因或拒绝改派均免费。',
   ],
   agree: [
     '店舗・料金・上記ポリシーとデモ利用規約を確認しました',

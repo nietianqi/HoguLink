@@ -183,7 +183,8 @@ export class DiscoveryService {
       : id.startsWith('shop-')
         ? (await tx.find<Store>('stores', { slug: id.slice(5) }, { limit: 1 }))[0]
         : undefined;
-    if (!store?.active || !store.approved || store.billingBlocked) return false;
+    if (!store?.active || !store.approved || store.billingBlocked || store.intakePaused)
+      return false;
     const offerings = (await tx.find<Offering>('offerings', { storeId: store.id })).filter(
       (o) => o.approved && o.active !== false && o.regulatoryCategory === 'RELAXATION',
     );

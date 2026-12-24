@@ -247,6 +247,8 @@ const listingPublic = (l: Listing | undefined) =>
   l.portraitConsent &&
   l.publicationStatus === 'PUBLISHED_INDEXABLE';
 const storePublic = (s: Store | undefined) => !!s?.active && s.approved && !s.billingBlocked;
+/** Posts of a shop that paused new bookings stay readable, without links to its hidden pages. */
+const authorLink = (s: Store, slug: string) => (s.intakePaused ? {} : { slug });
 
 export class CommunityService {
   constructor(private engine: Engine) {}
@@ -350,14 +352,14 @@ export class CommunityService {
     const store = row.storeId ? await tx.get<Store>('stores', row.storeId) : undefined;
     if (!storePublic(store)) return null;
     if (row.role === 'MERCHANT')
-      return { id: store!.id, name: store!.name, kind: 'shop', slug: store!.slug };
+      return { id: store!.id, name: store!.name, kind: 'shop', ...authorLink(store!, store!.slug) };
     const listing = row.listingId ? await tx.get<Listing>('listings', row.listingId) : undefined;
     if (!listingPublic(listing) || listing!.storeId !== store!.id) return null;
     return {
       id: listing!.id,
       name: listing!.name,
       kind: 'therapist',
-      slug: listing!.slug,
+      ...authorLink(store!, listing!.slug),
       photo: listing!.photo,
     };
   }
@@ -392,7 +394,8 @@ export class CommunityService {
       o.approved &&
       o.active !== false &&
       o.regulatoryCategory === 'RELAXATION' &&
-      store
+      store &&
+      !store.intakePaused
       ? { id: o.id, name: o.name, durationMinutes: o.durationMinutes, storeSlug: store.slug }
       : undefined;
   }

@@ -523,7 +523,8 @@ export function FavoritesPage({ locale: l }: { locale: Locale }) {
                   ) : (
                     <>
                       <Heart size={30} />
-                      <h2>{qt(l, 'unavailable')}</h2>
+                      <h2>{f.pausedName?.[l] ?? qt(l, 'unavailable')}</h2>
+                      {f.pausedName && <p>{qt(l, 'shopPaused')}</p>}
                     </>
                   )}
                   <button

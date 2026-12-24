@@ -236,10 +236,10 @@ export function policyText(
     percent = policy.lateFeeBps / 100;
   let cancellation =
     l === 'ja'
-      ? `開始${hours}時間前まで無料。その後のお客様都合のキャンセルは交通費を除く金額の${percent}%。店舗都合・改派辞退は無料です。`
+      ? `開始${hours}時間前まで無料。その後のお客様都合のキャンセルは交通費を除く金額の${percent}%。店舗の受付前のキャンセル、店舗都合、担当変更の辞退は無料です。`
       : l === 'en'
-        ? `Free until ${hours} hours before the visit. Later customer cancellations cost ${percent}% excluding travel. Shop cancellations and declined replacements are free.`
-        : `开始前 ${hours} 小时可免费取消。之后顾客原因取消收取交通费以外金额的 ${percent}%；店铺原因或拒绝改派免费。`;
+        ? `Free until ${hours} hours before the visit. Later customer cancellations cost ${percent}% excluding travel. Cancelling before the shop accepts, shop cancellations and declined replacements are free.`
+        : `开始前 ${hours} 小时可免费取消。之后顾客原因取消收取交通费以外金额的 ${percent}%；店铺受理前取消、店铺原因或拒绝改派均免费。`;
   if (policy.scheduledTiers) {
     const tiers = policy.scheduledTiers;
     const bands = [...tiers]
@@ -258,10 +258,10 @@ export function policyText(
       .join(l === 'en' ? '; ' : '；');
     cancellation =
       l === 'ja'
-        ? `開始${hours}時間前まで無料。${bands}（交通費を除く）。開始時刻以降は直前の割合を適用。店舗都合・改派辞退は無料です。`
+        ? `開始${hours}時間前まで無料。${bands}（交通費を除く）。開始時刻以降は直前の割合を適用。店舗の受付前のキャンセル、店舗都合、担当変更の辞退は無料です。`
         : l === 'en'
-          ? `Free until ${hours} hours before. ${bands}, excluding travel. The final rate also applies after the start time. Shop cancellations and declined replacements are free.`
-          : `开始前 ${hours} 小时及更早免费。${bands}（均不含交通费）。开始时刻后沿用最后一档比例；店铺原因或拒绝改派免费。`;
+          ? `Free until ${hours} hours before. ${bands}, excluding travel. The final rate also applies after the start time. Cancelling before the shop accepts, shop cancellations and declined replacements are free.`
+          : `开始前 ${hours} 小时及更早免费。${bands}（均不含交通费）。开始时刻后沿用最后一档比例；店铺受理前取消、店铺原因或拒绝改派均免费。`;
   }
   if (policy.instantTravelOnly && mode !== 'SCHEDULED') {
     const instant =

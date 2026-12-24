@@ -78,6 +78,11 @@ const words = {
     'Choose a new time using current shop availability and prices. Your original booking stays intact.',
   ],
   unavailable: ['当前暂不可预约', '現在予約できません', 'Currently unavailable'],
+  shopPaused: [
+    '店铺暂停接受新预约，恢复后可再次预约。',
+    '店舗が新規予約の受付を一時停止しています。再開後に予約できます。',
+    'The shop has paused new bookings. You can book again once it resumes.',
+  ],
   browse: ['浏览服务', 'サービスを探す', 'Explore services'],
   details: ['查看详情', '詳細を見る', 'View profile'],
   reply: ['店铺回复', '店舗からの返信', 'Shop reply'],
@@ -183,6 +188,11 @@ const words = {
     '服务方原因，免费取消。',
     '提供側の事情により無料です。',
     'Provider-related cancellation is free.',
+  ],
+  BEFORE_ACCEPTANCE: [
+    '店铺受理前取消，不收取费用。',
+    '店舗が予約を受け付ける前のキャンセルのため無料です。',
+    'Cancelled before the shop accepted. No fee applies.',
   ],
   CUSTOMER_REQUEST: [
     '按订单确认时的取消条款执行。',

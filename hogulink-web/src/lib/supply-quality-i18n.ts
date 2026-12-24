@@ -30,7 +30,7 @@ const words = {
     '停用后仍在进行的预约',
   ],
   impactHelp: [
-    '停止は新規予約だけを止めます。下記の予約はお客様と店舗への連絡、必要に応じた無料キャンセルや改派を確認してください。',
+    '停止は新規予約だけを止めます。下記の予約はお客様と店舗への連絡、必要に応じた無料キャンセルや担当変更を確認してください。',
     'A suspension stops new bookings only. For the bookings below, confirm contact with the customer and shop and arrange free cancellation or reassignment where needed.',
     '停用只阻止新预约。以下预约请确认已联系顾客与店铺，必要时安排免费取消或改派。',
   ],

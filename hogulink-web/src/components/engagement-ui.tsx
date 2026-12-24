@@ -230,7 +230,12 @@ export function StoreFavoritesPage({ locale: l }: { locale: Locale }) {
               items.map((f) => (
                 <article className="saved-shop quality-card" key={f.storeId}>
                   <Store size={24} />
-                  <h2>{f.available && f.store ? f.store.name[l] : xt(l, 'unavailable')}</h2>
+                  <h2>
+                    {f.available && f.store
+                      ? f.store.name[l]
+                      : (f.pausedName?.[l] ?? xt(l, 'unavailable'))}
+                  </h2>
+                  {f.pausedName && <p>{qt(l, 'shopPaused')}</p>}
                   {f.available && f.store && (
                     <Link className="quality-button" href={`/${l}/shops/${f.store.slug}`}>
                       {xt(l, 'viewShop')}

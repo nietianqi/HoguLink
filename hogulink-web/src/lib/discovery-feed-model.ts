@@ -54,8 +54,9 @@ export function postHref(l: Locale, post: DiscoveryPost, q: DiscoveryQuery) {
   return `/${l}/discover/${post.id}?${discoveryParams(q)}`;
 }
 export function authorHref(l: Locale, p: DiscoveryPost, q: DiscoveryQuery) {
-  // Customers have no public profile; their name leads to the conversation instead.
-  return p.author.kind === 'editor' || p.author.kind === 'customer'
+  // Customers have no public profile, and a paused shop's pages are hidden (no slug);
+  // those names lead to the conversation instead.
+  return p.author.kind === 'editor' || p.author.kind === 'customer' || !p.author.slug
     ? p.community
       ? '#replies'
       : '#more-content'

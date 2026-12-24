@@ -142,3 +142,16 @@ test('locale, reply blocks and server errors map to copy', () => {
   assert.equal(errorText('COMMUNITY_CONTACT'), 'COMMUNITY_CONTACT');
   assert.equal(errorText('SOMETHING_NEW'), 'failed');
 });
+test('posts of a shop that paused new bookings never link to its hidden pages', () => {
+  const name = { ja: 'a', en: 'a', 'zh-cn': 'a' };
+  for (const [kind, author] of [
+    ['update', { id: 's', name, kind: 'shop' }],
+    ['note', { id: 'l', name, kind: 'therapist' }],
+  ] as const) {
+    const paused = post({ kind, author });
+    assert.equal(authorHref('en', paused, { tab: 'updates' }), '#replies');
+    assert.match(postBookingHref('en', paused, { tab: 'updates' }), /^\/en\/therapists\?/);
+    const open = post({ kind, author: { ...author, slug: 'open' } });
+    assert.match(authorHref('en', open, { tab: 'updates' }), /^\/en\/(shops|therapists)\/open\?/);
+  }
+});

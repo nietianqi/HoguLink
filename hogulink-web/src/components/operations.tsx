@@ -1023,6 +1023,7 @@ export function Operations({
                                 : b.cancelReason === 'MERCHANT_UNABLE' ||
                                     b.cancelReason === 'PROVIDER_ARRIVAL_DELAY' ||
                                     b.cancelReason === 'CUSTOMER_REQUEST' ||
+                                    b.cancelReason === 'BEFORE_ACCEPTANCE' ||
                                     b.cancelReason === 'SAFETY_TERMINATION'
                                   ? qt(l, b.cancelReason)
                                   : b.cancelReason

@@ -72,7 +72,7 @@ export function summarizeExperiences(items: Pick<ExperienceReview, 'scores'>[]):
     ) as ExperienceSummary['dimensions'],
   };
 }
-async function available(tx: Records, id: string) {
+async function available(tx: Records, id: string, evenIfPaused = false) {
   const listing = await tx.get<Listing>('listings', id),
     store = listing && (await tx.get<Store>('stores', listing.storeId));
   if (
@@ -85,6 +85,7 @@ async function available(tx: Records, id: string) {
     !store.approved ||
     !store.active ||
     store.billingBlocked ||
+    (store.intakePaused && !evenIfPaused) ||
     !store.pspAccount
   )
     return undefined;
@@ -488,11 +489,13 @@ export class ExperienceService {
         .filter((f) => f.customerId === actor.id && f.active)
         .sort((a, b) => b.updatedAt - a.updatedAt)) {
         const live = await available(tx, f.listingId);
+        const paused = live ? undefined : await available(tx, f.listingId, true);
         const store = live ? toPublicStore(live.store) : null;
         rows.push({
           listingId: f.listingId,
           version: f.version,
           available: !!live,
+          ...(paused ? { pausedName: paused.listing.name } : {}),
           createdAt: f.createdAt,
           listing: live ? toPublicListing(live.listing) : null,
           store,

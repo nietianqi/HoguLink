@@ -152,6 +152,8 @@ for (const event of ['EN_ROUTE', 'ARRIVED', 'START', 'COMPLETE']) {
   b = await call(s, `staff/tasks/${b.id}/events`, { version: b.version, event });
 }
 b = await confirmVisit(c, b);
+check(!('platformFee' in b), 'The shop commission is not sent to the customer');
+b = await call(m, `bookings/${b.id}`);
 let w = await ws();
 check(
   w.sources.some((x) => x.blockedReason === 'INVOICE_STATEMENT_REQUIRED'),

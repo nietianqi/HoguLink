@@ -13,6 +13,8 @@ export type StoreFavoriteItem = {
   storeId: string;
   version: number;
   available: boolean;
+  /** Set only while the shop has paused new bookings, so the customer can still tell what was saved. */
+  pausedName?: Localized;
   store: PublicStore | null;
 };
 export type InboxItem = {

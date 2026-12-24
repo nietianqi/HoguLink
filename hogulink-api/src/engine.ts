@@ -938,7 +938,11 @@ export class Engine {
         'Too many time reservations. Wait for an existing hold to expire.',
         429,
       );
-      const pool = await this.freeStaff(tx, q);
+      // A shop-arranged visit learns its address only after this step, so hold someone who
+      // also visits homes when possible; hotel-only colleagues would refuse a home address.
+      const pool = (await this.freeStaff(tx, q)).sort(
+        (a, b) => Number(a.hotelOnly) - Number(b.hotelOnly),
+      );
       const store = (await this.listing(tx, q.listingId)).store;
       const used =
         store.acceptanceMode === 'AUTO_PREAUTHORIZED'
@@ -1782,6 +1786,9 @@ export class Engine {
           'No time remains to obtain explicit consent.',
           409,
         );
+        // The customer's reply time now decides the order; an earlier shop or therapist
+        // deadline must not close it before the time shown to the customer.
+        b.deadline = b.replacementDeadline;
       } else await this.applyAssignment(tx, b, listing);
       return this.save(
         tx,
@@ -1927,11 +1934,14 @@ export class Engine {
         409,
       );
       b.staffTaskStatus = b.staffTaskStatus === 'ACKNOWLEDGED' ? 'WITHDRAWN' : 'DECLINED';
-      b.deadline = this.deadline(b.quote, true);
-      if (b.status === 'CONFIRMED' && b.quote.nominationType === 'NOMINATED') {
-        b.replacementConsent = 'PENDING';
-        b.proposedListingId = undefined;
-        b.replacementDeadline = b.deadline;
+      // A replacement already under way keeps its candidate and its original time limit.
+      if (b.replacementConsent !== 'PENDING') {
+        b.deadline = this.deadline(b.quote, true);
+        if (b.status === 'CONFIRMED' && b.quote.nominationType === 'NOMINATED') {
+          b.replacementConsent = 'PENDING';
+          b.proposedListingId = undefined;
+          b.replacementDeadline = b.deadline;
+        }
       }
       return this.save(tx, b, actor, 'STAFF_UNAVAILABLE', reason.slice(0, 300));
     });
@@ -2851,9 +2861,12 @@ export class Engine {
       b.replacementConsent === 'PENDING' ||
       ['DECLINED', 'WITHDRAWN'].includes(b.staffTaskStatus) ||
       lateInstant(b, this.now());
+    // Until the shop accepts there is no agreed visit to charge for.
+    const unaccepted = !provider && b.status === 'REQUESTED';
     // A failed pre-visit authorization lapses into a free cancellation anyway.
     const late =
       !provider &&
+      !unaccepted &&
       b.paymentStatus !== 'FAILED' &&
       b.quote.startAt - this.now() < b.quote.cancellationPolicy.freeBeforeMinutes * minute;
     const instant =
@@ -2878,7 +2891,9 @@ export class Engine {
         ? 'PROVIDER_ARRIVAL_DELAY'
         : provider
           ? 'MERCHANT_UNABLE'
-          : 'CUSTOMER_REQUEST',
+          : unaccepted
+            ? 'BEFORE_ACCEPTANCE'
+            : 'CUSTOMER_REQUEST',
     };
   }
   async cancellationPreview(actor: Actor, bookingId: string) {

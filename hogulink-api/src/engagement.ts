@@ -55,9 +55,16 @@ export class EngagementService {
       403,
     );
   }
-  private async availableStore(tx: Records, id: string) {
+  private async availableStore(tx: Records, id: string, evenIfPaused = false) {
     const store = await tx.get<Store>('stores', id);
-    if (!store?.active || !store.approved || !store.pspAccount || store.billingBlocked) return null;
+    if (
+      !store?.active ||
+      !store.approved ||
+      !store.pspAccount ||
+      store.billingBlocked ||
+      (store.intakePaused && !evenIfPaused)
+    )
+      return null;
     const offerings = (await tx.list<Offering>('offerings')).filter(
       (o) =>
         o.storeId === id &&
@@ -85,7 +92,14 @@ export class EngagementService {
         .filter((f) => f.customerId === actor.id && f.active)
         .sort((a, b) => b.updatedAt - a.updatedAt || a.storeId.localeCompare(b.storeId))) {
         const store = await this.availableStore(tx, f.storeId);
-        result.push({ storeId: f.storeId, version: f.version, available: !!store, store });
+        const paused = store ? null : await this.availableStore(tx, f.storeId, true);
+        result.push({
+          storeId: f.storeId,
+          version: f.version,
+          available: !!store,
+          ...(paused ? { pausedName: paused.name } : {}),
+          store,
+        });
       }
       return result;
     });

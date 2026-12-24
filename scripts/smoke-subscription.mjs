@@ -236,6 +236,8 @@ for (const event of ['EN_ROUTE', 'ARRIVED', 'START', 'COMPLETE']) {
   b = await call(s, `staff/tasks/${b.id}/events`, { version: b.version, event });
 }
 b = await confirmVisit(c, b);
+check(!('platformFee' in b), 'The shop commission is not sent to the customer');
+b = await call(m, `bookings/${b.id}`);
 check(
   b.captureFeeRateBps === 500,
   'Future scheduled downgrade does not prematurely change capture rate',

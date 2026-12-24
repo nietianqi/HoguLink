@@ -176,10 +176,39 @@ for (const [locale, lang] of [
     `${locale} canonical and language alternates`,
   );
   check(html.includes('noindex'), `${locale} fictional demo is not indexable`);
+  check((html.match(/<h1[\s>]/g) || []).length === 1, `${locale} home has one main heading`);
 }
+const publicTitles = new Set();
+const publicPaths = [
+  '/ja',
+  '/ja/services',
+  '/ja/therapists',
+  '/ja/shops',
+  '/ja/areas/tokyo/shinjuku',
+  '/ja/therapists/aoi-tokyo',
+  '/ja/shops/nagi-tokyo',
+];
+for (const path of publicPaths) {
+  const html = await (await fetch(`${origin}${path}`)).text();
+  const head = html.slice(0, html.indexOf('</head>'));
+  publicTitles.add(head.match(/<title>([^<]*)</)?.[1]);
+  check(
+    head.includes('name="description"') &&
+      head.includes('property="og:image"') &&
+      head.includes('name="twitter:card"'),
+    `${path} has a description and share card in head`,
+  );
+  for (const [, json] of html.matchAll(/<script type="application\/ld\+json"[^>]*>([^<]*)</g))
+    check(
+      JSON.parse(json)['@context'] === 'https://schema.org',
+      `${path} structured data is valid`,
+    );
+}
+check(publicTitles.size === publicPaths.length, 'public pages have different titles');
 for (const path of [
   '/robots.txt',
   '/sitemap.xml',
+  '/sitemap-pages.xml',
   '/sitemap-therapists.xml',
   '/sitemap-shops.xml',
   '/sitemap-areas.xml',

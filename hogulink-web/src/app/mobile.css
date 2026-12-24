@@ -288,7 +288,7 @@ html:has(dialog.mobile-sheet[open]) {
     font-size: 8px;
     letter-spacing: 0.09em;
   }
-  .hero h1 {
+  .hero .hero-title {
     font-size: clamp(23px, 6.5vw, 29px);
     margin: 12px 0 8px;
     line-height: 1.45;

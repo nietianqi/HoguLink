@@ -1,6 +1,6 @@
 import { sv } from '@/lib/service-mode-i18n';
 import { pc } from '@/lib/pc-consumer-i18n';
-import { browseServiceChoices, choiceModePrices } from '@/lib/consumer-model';
+import { browseServiceChoices, choiceModePrices, providerModePrices } from '@/lib/consumer-model';
 import { ModePrices } from '@/components/service-mode';
 import { VenueInfo } from '@/components/service-mode';
 import { fulfillmentMode, travelFeeFor } from '@hogulink/contracts';
@@ -31,6 +31,10 @@ import {
 import { vt, acceptanceLabel } from '@/lib/visit-i18n';
 import { visitTotal, visitServices, visitPreferences } from '@/lib/visit-model';
 import { seo } from '@/lib/seo';
+import { therapistCopy } from '@/lib/seo-copy';
+import { breadcrumbData, therapistData } from '@/lib/structured-data';
+import { bf } from '@/lib/booking-browse-i18n';
+import { JsonLd } from '@/components/json-ld';
 import { BookingPreview } from '@/components/booking-form';
 import { DetailBreadcrumb, VisitNotes } from '@/components/visit-shared';
 import { TherapistCard } from '@/components/catalog';
@@ -54,8 +58,12 @@ export async function generateMetadata({
 }) {
   const p = await params,
     l = asLocale(p.locale),
-    { listing } = await listingData(p.listingSlug);
-  return seo(l, `/therapists/${p.listingSlug}`, listing.name[l], listing.description[l]);
+    { catalog, listing, store } = await listingData(p.listingSlug);
+  return seo(
+    l,
+    `/therapists/${p.listingSlug}`,
+    therapistCopy(l, listing, store, providerModePrices(store, catalog.offerings, [listing])),
+  );
 }
 export default async function Page({
   params,
@@ -133,6 +141,21 @@ export default async function Page({
   const fromTotal = priced.length ? Math.min(...priced.map((x) => x.total)) : undefined;
   return (
     <main id="main" className="wrap page-section detail-page therapist-detail-page">
+      <JsonLd
+        data={therapistData(
+          l,
+          listing,
+          store,
+          priced.map((x) => x.total),
+        )}
+      />
+      <JsonLd
+        data={breadcrumbData([
+          { name: bf(l, 'allTherapists'), path: `/${l}/therapists` },
+          { name: store.name[l], path: `/${l}/shops/${store.slug}` },
+          { name: listing.name[l], path: `/${l}/therapists/${listing.slug}` },
+        ])}
+      />
       <RememberProfile id={listing.id} />
       <DetailBreadcrumb
         locale={l}

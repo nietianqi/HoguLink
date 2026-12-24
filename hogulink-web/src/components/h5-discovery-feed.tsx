@@ -85,7 +85,7 @@ export function DiscoveryCard({
   return (
     <Link className={`h5-feed-card h5-feed-${post.kind}`} href={postHref(l, post, q)}>
       <div className={`h5-feed-image ${post.portrait ? 'is-portrait' : ''}`}>
-        <DiscoveryPhoto post={post} eager={eager} />
+        <DiscoveryPhoto post={post} eager={eager} alt={post.title[l]} />
         {(post.sample || post.illustration) && (
           <small>{pt(l, post.illustration ? 'illustration' : 'sample')}</small>
         )}

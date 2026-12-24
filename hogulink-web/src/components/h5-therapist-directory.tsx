@@ -42,6 +42,7 @@ import { h5Portrait } from '@/lib/h5-media';
 import { clock, md } from '@/lib/media-i18n';
 import { BookingBrowseHeader, BrowseFilterChips } from './booking-browse';
 import { bf } from '@/lib/booking-browse-i18n';
+import { Photo } from './photo';
 
 export function H5TherapistDirectory({
   locale: l,
@@ -298,7 +299,7 @@ export function H5TherapistDirectory({
         </p>
       )}
       <div className="h5-therapist-list">
-        {data.items.map((item) => {
+        {data.items.map((item, index) => {
           const { listing, store, offering, total, earliestAt, stats, badges } = item;
           const selection = therapistSelection(q, item);
           const detail = `/${l}/therapists/${listing.slug}?${selection}`;
@@ -309,7 +310,14 @@ export function H5TherapistDirectory({
               {/* Photo and name open the profile; the play badge is its own target. */}
               <div className="hl-person-photo">
                 <Link href={detail} tabIndex={-1} aria-label={listing.name[l]}>
-                  <img src={portrait} alt="" width={84} height={112} loading="lazy" />
+                  <Photo
+                    src={portrait}
+                    alt={`${listing.name[l]} · ${store.name[l]}`}
+                    width={84}
+                    height={112}
+                    sizes="(max-width: 760px) 112px, 430px"
+                    eager={index < 3}
+                  />
                 </Link>
                 {video && (
                   <Link

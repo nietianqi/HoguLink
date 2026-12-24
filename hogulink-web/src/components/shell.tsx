@@ -257,7 +257,7 @@ export function Footer({ locale }: { locale: Locale }) {
           <Link href={`/${locale}/account/support`}>{ct(locale, 'center')}</Link>
           <Link href={`/${locale}/guides/booking-and-safety`}>{t(locale, 'safety')}</Link>
           <Link href={`/${locale}/guides/terms`}>{t(locale, 'terms')}</Link>
-          <Link href={`/${locale}/shops/nagi-tokyo`}>{t(locale, 'legal')}</Link>
+          <Link href={`/${locale}/shops`}>{t(locale, 'legal')}</Link>
         </div>
         <details className="mobile-demo-workspaces">
           <summary>
@@ -279,6 +279,20 @@ export function Footer({ locale }: { locale: Locale }) {
       </div>
       <div className="wrap footer-bottom">
         <span>© 2026 HoguLink · Local development preview</span>
+        {/* Real links: the header's language menu needs JavaScript and cannot be followed by crawlers. */}
+        <nav className="footer-languages" aria-label="Language">
+          {locales.map((x) => (
+            <a
+              key={x}
+              href={path.replace(/^\/(ja|en|zh-cn)(?=\/|$)/, `/${x}`)}
+              hrefLang={localeMap[x].code}
+              lang={localeMap[x].code}
+              aria-current={x === locale ? 'true' : undefined}
+            >
+              {localeMap[x].label}
+            </a>
+          ))}
+        </nav>
         <span>{t(locale, 'nonMedical')}</span>
       </div>
     </footer>

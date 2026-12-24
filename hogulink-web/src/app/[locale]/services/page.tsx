@@ -1,12 +1,12 @@
 import { ServiceCatalog } from '@/components/consumer-journey';
 import { serverApi, type Catalog } from '@/lib/api';
 import { asLocale } from '@/lib/i18n';
-import { ut } from '@/lib/consumer-i18n';
 import { seo } from '@/lib/seo';
+import { pageCopy } from '@/lib/seo-copy';
 import { browsePreferences, serviceDirectoryQuery } from '@/lib/booking-browse-model';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const l = asLocale((await params).locale);
-  return seo(l, '/services', ut(l, 'services'), ut(l, 'serviceIntro'));
+  return seo(l, '/services', pageCopy(l, 'services'));
 }
 export default async function Page({
   params,

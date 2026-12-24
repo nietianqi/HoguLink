@@ -27,8 +27,12 @@ import { sv } from '@/lib/service-mode-i18n';
 import { sf } from '@/lib/storefront-i18n';
 import { visitPreferences } from '@/lib/visit-model';
 import { storefrontOrder, storefrontHours } from '@/lib/storefront-model';
-import { choiceModePrices } from '@/lib/consumer-model';
+import { choiceModePrices, providerModePrices } from '@/lib/consumer-model';
 import { seo } from '@/lib/seo';
+import { shopCopy } from '@/lib/seo-copy';
+import { breadcrumbData, shopData as shopMarkup } from '@/lib/structured-data';
+import { bf } from '@/lib/booking-browse-i18n';
+import { JsonLd } from '@/components/json-ld';
 import { DetailBreadcrumb, VisitNotes } from '@/components/visit-shared';
 import { PublicReviews } from '@/components/experience-ui';
 import { StoreFavoriteToggle } from '@/components/engagement-ui';
@@ -52,12 +56,17 @@ export async function generateMetadata({
 }) {
   const p = await params,
     l = asLocale(p.locale),
-    { store } = await shopData(p.storeSlug);
+    { catalog, store } = await shopData(p.storeSlug);
+  const team = catalog.listings.filter((x) => x.storeId === store.id);
   return seo(
     l,
     '/shops/' + p.storeSlug,
-    store.name[l],
-    store.storefront?.tagline[l] || store.description?.[l] || store.legalName,
+    shopCopy(
+      l,
+      store,
+      [...new Set(team.flatMap((x) => x.languages))],
+      providerModePrices(store, catalog.offerings, team, undefined, true),
+    ),
   );
 }
 export default async function Page({
@@ -109,6 +118,25 @@ export default async function Page({
   const policy = s.bookingRules?.cancellationPolicy ?? catalog.bookingRules?.cancellationPolicy;
   return (
     <main id="main" className="wrap page-section detail-page shop-detail-page storefront-page">
+      <JsonLd
+        data={shopMarkup(
+          l,
+          s,
+          services.flatMap((c) =>
+            c.variants.map((v) => ({
+              name: v.offering.name[l],
+              minutes: v.offering.durationMinutes,
+              total: v.freeTotal,
+            })),
+          ),
+        )}
+      />
+      <JsonLd
+        data={breadcrumbData([
+          { name: bf(l, 'allShops'), path: `/${l}/shops` },
+          { name: s.name[l], path: `/${l}/shops/${s.slug}` },
+        ])}
+      />
       <DetailBreadcrumb locale={l} name={s.name[l]} preferences={q} fallback="shops" />
       <section className="storefront-hero">
         <ShopArtwork locale={l} name={s.name[l]} profile={profile} demo={catalog.demo} />

@@ -68,7 +68,18 @@ const copy = {
       '如需查询账号资料或申请删除，请登录后通过客服入口提出，核实身份后处理。正式公开前，仍需确定运营主体、联系方式、留存期限及法定披露事项，并重新提示正式条款。',
   },
 };
-export const metadata = { robots: { index: false, follow: false } };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; document: string }>;
+}) {
+  const { locale, document } = await params;
+  const words = copy[asLocale(locale)];
+  return {
+    title: document === 'privacy' ? words.privacy : words.terms,
+    robots: { index: false, follow: false },
+  };
+}
 export default async function Page({
   params,
 }: {

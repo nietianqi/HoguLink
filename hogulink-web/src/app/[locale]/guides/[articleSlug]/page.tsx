@@ -1,9 +1,20 @@
 import { notFound } from 'next/navigation';
 import { asLocale, t } from '@/lib/i18n';
 import { seo } from '@/lib/seo';
+import { reviewedPages } from '@/lib/seo-model';
+import { articleData } from '@/lib/structured-data';
+import { lt } from '@/lib/landing-i18n';
+import { JsonLd } from '@/components/json-ld';
+import { PageBreadcrumb } from '@/components/page-breadcrumb';
 import Link from 'next/link';
 import { discoveryArticles } from '@/lib/discovery-content';
 import { xt } from '@/lib/discovery-i18n';
+const providerText = {
+  ja: 'サービスの契約・料金設定・提供・返金対応は、ご予約画面に記載された店舗の事業者が行います。HoguLink は発見・予約・決済体験・安全管理のためのシステムを提供します。',
+  en: 'The business shown on your booking is responsible for the service contract, pricing, delivery and refunds. HoguLink provides discovery, booking, payment experience and safety tools.',
+  'zh-cn':
+    '预约页面列示的店铺经营主体负责服务合同、定价、履约与退款。HoguLink 提供发现、预约、支付体验和安全管理系统。',
+};
 export async function generateMetadata({
   params,
 }: {
@@ -11,12 +22,21 @@ export async function generateMetadata({
 }) {
   const p = await params;
   const l = asLocale(p.locale);
+  const article = discoveryArticles.find((a) => a.slug === p.articleSlug);
+  const path = `/guides/${p.articleSlug}`;
   return seo(
     l,
-    `/guides/${p.articleSlug}`,
-    discoveryArticles.find((a) => a.slug === p.articleSlug)?.title[l] ??
-      t(l, p.articleSlug === 'terms' ? 'terms' : 'safety'),
-    t(l, 'nonMedical'),
+    path,
+    {
+      title: article?.title[l] ?? t(l, p.articleSlug === 'terms' ? 'terms' : 'safety'),
+      description: article
+        ? `${article.summary[l]} ${article.sections[0]?.text[l] ?? ''}`
+        : p.articleSlug === 'terms'
+          ? t(l, 'policyText')
+          : providerText[l],
+      type: 'article',
+    },
+    reviewedPages.has(path),
   );
 }
 export default async function Page({
@@ -30,8 +50,18 @@ export default async function Page({
     const l = asLocale(p.locale);
     return (
       <main id="main" className="wrap page-section">
+        <JsonLd
+          data={articleData(l, `/guides/${article.slug}`, article.title[l], article.summary[l])}
+        />
         <article className="guide-content discovery-article">
-          <Link href={`/${l}/discover`}>{xt(l, 'returnDiscover')}</Link>
+          <PageBreadcrumb
+            locale={l}
+            crumbs={[
+              { name: lt(l, 'home'), path: `/${l}` },
+              { name: xt(l, 'discover'), path: `/${l}/discover` },
+              { name: article.title[l], path: `/${l}/guides/${article.slug}` },
+            ]}
+          />
           <span className="quality-eyebrow">HOGULINK / FIELD NOTES</span>
           <h1>{article.title[l]}</h1>
           <p className="discovery-article-intro">{article.summary[l]}</p>
@@ -63,13 +93,7 @@ export default async function Page({
         <h1>{t(l, p.articleSlug === 'terms' ? 'terms' : 'safety')}</h1>
         <p className="notice">{t(l, 'demo')}</p>
         <h2>{t(l, 'shopProvider')}</h2>
-        <p>
-          {l === 'ja'
-            ? 'サービスの契約・料金設定・提供・返金対応は、ご予約画面に記載された店舗の事業者が行います。HoguLink は発見・予約・決済体験・安全管理のためのシステムを提供します。'
-            : l === 'en'
-              ? 'The business shown on your booking is responsible for the service contract, pricing, delivery and refunds. HoguLink provides discovery, booking, payment experience and safety tools.'
-              : '预约页面列示的店铺经营主体负责服务合同、定价、履约与退款。HoguLink 提供发现、预约、支付体验和安全管理系统。'}
-        </p>
+        <p>{providerText[l]}</p>
         <h2>{t(l, 'howTitle')}</h2>
         <p>
           {t(l, 'step1Text')} {t(l, 'step2Text')} {t(l, 'step3Text')} {t(l, 'payExplain')}

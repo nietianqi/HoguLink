@@ -24,6 +24,9 @@ const config: NextConfig = {
   devIndicators: false,
   transpilePackages: ['@hogulink/contracts'],
   poweredByHeader: false,
+  // Put titles, descriptions and share cards in <head> for every visitor, not only known crawlers.
+  htmlLimitedBots: /.*/,
+  images: { formats: ['image/avif', 'image/webp'], minimumCacheTTL: 604800 },
   async headers() {
     return [
       {
@@ -38,6 +41,12 @@ const config: NextConfig = {
             : []),
         ],
       },
+      ...['/images/:path*', '/portraits/:path*', '/og/:path*'].map((source) => ({
+        source,
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      })),
     ];
   },
   async rewrites() {

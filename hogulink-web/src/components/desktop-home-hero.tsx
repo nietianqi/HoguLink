@@ -23,11 +23,11 @@ export function DesktopHomeHero({ locale: l, q }: { locale: Locale; q: Record<st
         <div className="pc-home-hero-shade" />
         <div className="wrap pc-home-hero-copy">
           <p className="pc-home-kicker">{pc(l, 'homeSubtitle')}</p>
-          <h1 id="pc-home-title">
+          <div id="pc-home-title" className="hero-title" role="heading" aria-level={1}>
             {pc(l, 'heroLineOne')}
             <br />
             {pc(l, 'heroLineTwo')}
-          </h1>
+          </div>
           <p className="pc-home-description">{pc(l, 'heroDescription')}</p>
         </div>
       </section>

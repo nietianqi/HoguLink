@@ -1,6 +1,9 @@
 import type { Locale } from '@hogulink/contracts';
 const words = {
   booking: ['预约服务', 'サービスを予約', 'Book a service'],
+  servicesHeading: ['预约项目', 'メニューを予約', 'Book a service'],
+  therapistsHeading: ['预约技师', 'セラピストを予約', 'Book a therapist'],
+  shopsHeading: ['预约店铺', '店舗を予約', 'Book a shop'],
   dimensions: [
     '选择项目、技师或店铺',
     'メニュー・スタッフ・店舗から選ぶ',

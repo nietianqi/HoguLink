@@ -44,6 +44,7 @@ import { MobileSheet } from './mobile-ui';
 import { PriceLines } from './catalog';
 
 import { instantServiceMembers } from '@/lib/service-availability';
+import { Photo } from './photo';
 
 const durationWords = { 60: 'short', 90: 'medium', 120: 'long' } as const;
 const safeCarry = (q: Record<string, string>) =>
@@ -418,15 +419,16 @@ export function ServiceCatalog({
         <span className="consumer-price-note">{ut(l, 'allIn')}</span>
       </div>
       <div className="consumer-service-grid">
-        {choices.map((item) => (
+        {choices.map((item, index) => (
           <article className="consumer-service-card" key={item.offering.id}>
-            <img
+            <Photo
               className="consumer-service-photo"
               src={h5ServiceImage(item.offering, catalog.demo)}
               alt={ht(l, 'serviceIllustration')}
-              loading="lazy"
+              eager={index < 3}
               width={160}
               height={130}
+              sizes="(max-width: 760px) 160px, 430px"
             />
             <div className={`consumer-service-art duration-${item.offering.durationMinutes}`}>
               <Leaf size={34} strokeWidth={1} />
@@ -544,7 +546,7 @@ export function ServiceCatalog({
                   <div className="consumer-member-list">
                     {members.map((m) => (
                       <Link key={m.id} href={booking(m)}>
-                        <img src={h5Portrait(m, catalog.demo)} alt="" width={52} height={62} />
+                        <Photo src={h5Portrait(m, catalog.demo)} alt="" width={52} height={62} />
                         <span>
                           <strong>{m.name[l]}</strong>
                           <small>{m.languages.map((x) => languageNames[x]).join(' · ')}</small>

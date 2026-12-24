@@ -19,6 +19,7 @@ import { ht } from '@/lib/h5-i18n';
 import { visitPreferences } from '@/lib/visit-model';
 import { sv } from '@/lib/service-mode-i18n';
 import { bf } from '@/lib/booking-browse-i18n';
+import { Photo } from './photo';
 export function TherapistCard({
   listing,
   store,
@@ -78,7 +79,13 @@ export function TherapistCard({
   return (
     <article className="therapist-card">
       <Link className="portrait-link" href={profileHref} tabIndex={-1} aria-hidden="true">
-        <img src={h5Portrait(listing, demo)} alt="" width="600" height="440" loading="lazy" />
+        <Photo
+          src={h5Portrait(listing, demo)}
+          alt={`${listing.name[locale]} · ${store.name[locale]}`}
+          width={600}
+          height={440}
+          sizes="(max-width: 760px) 100vw, 430px"
+        />
         {h5Portrait(listing, demo) !== listing.photo && (
           <span className="portrait-sample">{ht(locale, 'sample')}</span>
         )}

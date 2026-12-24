@@ -714,7 +714,7 @@
     line-height: 1.5;
     letter-spacing: 0.04em;
   }
-  .pc-home-hero-copy h1 {
+  .pc-home-hero-copy .hero-title {
     margin: 0;
     color: #fff;
     font-family: var(--font-sans);

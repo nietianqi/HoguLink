@@ -13,6 +13,11 @@ import { featuredTherapists, serviceChoices } from '@/lib/consumer-model';
 import { serverApi, type Catalog } from '@/lib/api';
 import { asLocale, t, areas, areaName } from '@/lib/i18n';
 import { seo } from '@/lib/seo';
+import { pageCopy } from '@/lib/seo-copy';
+import { platformData } from '@/lib/structured-data';
+import { coveredAreas } from '@/lib/sitemap-model';
+import { JsonLd } from '@/components/json-ld';
+import { AreaLinks } from '@/components/area-links';
 import { MobileConsumerEntries } from '@/components/consumer-journey';
 import { H5Home } from '@/components/h5-consumer';
 import { DesktopHomeServices } from '@/components/desktop-home-services';
@@ -23,7 +28,7 @@ import { pc } from '@/lib/pc-consumer-i18n';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const l = asLocale(locale);
-  return seo(l, '', t(l, 'explore'), t(l, 'heroText'));
+  return seo(l, '', pageCopy(l, 'home'));
 }
 export default async function Home({
   params,
@@ -84,6 +89,7 @@ export default async function Home({
   const [shopStats, listingStats] = await Promise.all([shopStatsPromise, listingStatsPromise]);
   return (
     <main id="main" className="market-page">
+      <JsonLd data={platformData(l)} />
       <H5Home locale={l} catalog={catalog} q={q} shopStats={shopStats} />
       <DesktopHomeHero locale={l} q={q} />
       <section className="hero wrap">
@@ -91,11 +97,12 @@ export default async function Home({
           <span className="eyebrow">
             <span /> {t(l, 'eyebrow')}
           </span>
-          <h1>
+          {/* One h1 per document: the phone layout owns it, because that is the page search engines read. */}
+          <div className="hero-title" role="heading" aria-level={1}>
             {ht(l, 'homeHeadline')}
             <br />
             <em>{serviceMode === 'IN_STORE' ? sv(l, 'IN_STORE') : pc(l, 'homeSubtitle')}</em>
-          </h1>
+          </div>
           <p>{serviceMode === 'IN_STORE' ? sv(l, 'inStoreHelp') : pc(l, 'homeHelp')}</p>
           <span className="hero-location">
             <MapPin size={14} /> {l === 'ja' ? '東京' : l === 'en' ? 'Tokyo' : '东京'}{' '}
@@ -174,14 +181,6 @@ export default async function Home({
           </div>
         </form>
       </div>
-      <MobileConsumerEntries locale={l} catalog={catalog} q={q} />
-      <DesktopHomeServices
-        locale={l}
-        catalog={catalog}
-        q={q}
-        shopStats={shopStats}
-        listingStats={listingStats}
-      />
       <div className="consumer-directory-link wrap" id="discover">
         <a
           className="quality-link"
@@ -190,6 +189,15 @@ export default async function Home({
           {ht(l, 'homeAdvanced')}
         </a>
       </div>
+      <MobileConsumerEntries locale={l} catalog={catalog} q={q} />
+      <DesktopHomeServices
+        locale={l}
+        catalog={catalog}
+        q={q}
+        shopStats={shopStats}
+        listingStats={listingStats}
+      />
+      <AreaLinks className="wrap" locale={l} areas={coveredAreas(catalog)} />
     </main>
   );
 }

@@ -65,6 +65,7 @@ import { sv } from '@/lib/service-mode-i18n';
 import { chosenServiceMode } from '@/lib/service-mode-model';
 import { browseSource } from '@/lib/booking-browse-model';
 import { BrowseReturnLink } from './booking-browse';
+import { Photo } from './photo';
 
 export function useSession() {
   const [actor, setActor] = useState<Actor | null>(null);
@@ -850,11 +851,11 @@ export function BookingForm(props: PlannerProps) {
                   aria-pressed={v.nomination === 'NOMINATED'}
                   onClick={() => v.setNomination('NOMINATED')}
                 >
-                  <img
+                  <Photo
                     src={h5Portrait(v.listing, props.demo === true)}
                     alt=""
-                    width="46"
-                    height="46"
+                    width={46}
+                    height={46}
                   />
                   <span>
                     <strong>
@@ -964,7 +965,7 @@ export function BookingForm(props: PlannerProps) {
         <span className="eyebrow small">{vt(l, 'session')}</span>
         <div className="mini-profile">
           {v.nomination === 'NOMINATED' ? (
-            <img src={h5Portrait(v.listing, props.demo === true)} width="64" height="64" alt="" />
+            <Photo src={h5Portrait(v.listing, props.demo === true)} width={64} height={64} alt="" />
           ) : (
             <span className="summary-shop-icon">
               <StoreIcon size={27} />

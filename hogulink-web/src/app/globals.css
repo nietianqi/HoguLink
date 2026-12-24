@@ -498,7 +498,8 @@ p {
 h1,
 h2,
 h3,
-h4 {
+h4,
+.hero-title {
   line-height: 1.5;
   margin: 0;
   font-weight: 600;
@@ -689,14 +690,14 @@ svg {
   background: var(--hl-pine-800);
   border-radius: 50%;
 }
-.hero h1 {
+.hero .hero-title {
   font-size: 39px;
   letter-spacing: 0.05em;
   line-height: 1.7;
   font-weight: 500;
   margin: 16px 0 12px;
 }
-.hero h1 em {
+.hero .hero-title em {
   font-style: normal;
   color: var(--hl-ink-2);
 }
@@ -1971,7 +1972,7 @@ th {
   .hero {
     min-height: 410px;
   }
-  .hero h1 {
+  .hero .hero-title {
     font-size: 43px;
   }
   .hero-copy {
@@ -1986,7 +1987,7 @@ th {
     margin-left: 0;
     gap: 18px;
   }
-  .hero h1 {
+  .hero .hero-title {
     font-size: 31px;
   }
   .hero-copy {
@@ -2098,7 +2099,7 @@ th {
   .hero-copy {
     padding: 31px 25px 10px;
   }
-  .hero h1 {
+  .hero .hero-title {
     font-size: 30px;
     line-height: 1.6;
     margin: 14px 0;

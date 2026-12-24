@@ -75,7 +75,7 @@ export function H5ShopCover({
           <img
             className="h5-shop-cover-photo"
             src={store.storefront.cover.url}
-            alt=""
+            alt={store.name[locale]}
             loading="lazy"
           />
           {demo && <span className="h5-shop-demo-image">{ht(locale, 'shopImageDemo')}</span>}

@@ -1,0 +1,562 @@
+/*
+ * Layout polish, 2026-12-24. Loaded last. Spacing, columns, alignment and one heading font
+ * only: the approved palette stays as it is, so any surface or line here reuses an existing
+ * theme variable and no colour value is introduced.
+ */
+
+/* ---------- All widths ---------- */
+
+/* The service mode is a tag, also where its element is a block or a grid item. */
+.service-mode-tag {
+  width: fit-content;
+  justify-self: start;
+}
+
+/* "Sample profile" and the availability shared one corner, so the sample note was covered. */
+.therapist-card .portrait-sample {
+  inset: 10px auto auto 10px;
+}
+
+/* Without public reviews: one short block, no row of dashes and no box inside a box. */
+main.detail-page .quality-section:has(.quality-list:empty) .quality-dimensions,
+main.detail-page .quality-section:has(.quality-list:empty) .quality-summary > div > strong {
+  display: none;
+}
+body:has(.customer-header) main.detail-page .quality-section:has(.quality-list:empty) {
+  min-height: 0;
+}
+body:has(.customer-header)
+  main.detail-page
+  .quality-section:has(.quality-list:empty)
+  .quality-section-heading {
+  margin-bottom: 14px;
+}
+body:has(.customer-header)
+  main.detail-page
+  .quality-section:has(.quality-list:empty)
+  .quality-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 12px 16px;
+}
+body:has(.customer-header)
+  main.detail-page
+  .quality-section:has(.quality-list:empty)
+  .quality-empty {
+  margin: 12px 0 0;
+  padding: 0;
+  text-align: left;
+}
+body:has(.customer-header) main.storefront-page .storefront-section > .quality-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Customer order: every block starts on the same left edge. */
+.customer-order-detail > .booking-card-heading {
+  padding: 0 0 16px;
+}
+.customer-order-detail > .booking-card-main {
+  padding: 20px 0;
+}
+.customer-order-detail > .booking-actions {
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 20px;
+  padding: 16px 0 0;
+}
+.customer-order-detail > .message-panel {
+  padding-inline: 0;
+}
+.customer-order-detail > .order-policy-snapshot {
+  padding: 8px 20px;
+}
+.customer-order-detail > .order-policy-snapshot > summary {
+  min-height: 0;
+  padding-block: 10px;
+}
+.customer-order-detail > .order-policy-snapshot[open] {
+  padding-bottom: 18px;
+}
+.customer-order-detail > .order-detail-nav {
+  margin-bottom: 4px;
+}
+.customer-order-detail .booking-price .price-lines {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.customer-order-detail .booking-price .price-total {
+  margin-bottom: 0;
+}
+.customer-order-detail :is(.order-care-panel, .coordination-panel) {
+  margin-top: 16px;
+  padding: 20px;
+}
+.customer-order-detail
+  :is(.booking-facts, .order-care-panel, .coordination-panel)
+  :is(h3, .flow-section-head h3) {
+  font-size: 18px;
+}
+.customer-order-detail :is(.order-care-panel, .coordination-panel) .flow-muted {
+  margin-block: 8px;
+}
+.customer-order-detail .order-care-panel .flow-actions {
+  margin-top: 14px;
+}
+.customer-order-detail .order-care-panel .order-care-cases {
+  margin-top: 12px;
+}
+.customer-order-detail .coordination-panel .coordination-history {
+  margin: 10px 0 0;
+  padding-top: 8px;
+}
+
+/* Booking: notes keep clear of the block or rule next to them. */
+.visit-form #visit-time > .visit-help {
+  margin-block: 14px 10px;
+}
+.visit-summary .summary-estimate {
+  padding-top: 12px;
+}
+
+/* Therapist workspace: the labelled help link is a pill, not a stretched circle. */
+.workday-staff .staff-heading-tools > a.staff-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  padding-inline: 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Onboarding entries: the arrow sits at the end of its card, level with the text. */
+.customer-home-browse .h5-partner-banner > svg:last-child {
+  align-self: center;
+  margin: 0 0 0 auto;
+}
+
+/* ---------- Area and service landing pages ---------- */
+.landing-page > h2,
+.landing-page section > h2,
+.area-links h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.landing-page > :is(h2, section) {
+  margin-top: 36px;
+}
+main.landing-page .page-title {
+  margin-bottom: 20px;
+  padding-block: 0;
+}
+.landing-page .page-title p {
+  max-width: 760px;
+  margin-bottom: 0;
+}
+.landing-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.landing-facts > div {
+  padding: 14px 16px;
+  border: 1px solid var(--h5-line);
+  border-radius: 14px;
+  background: var(--h5-surface);
+}
+.landing-facts dt {
+  font-size: 12px;
+  color: var(--hl-ink-2);
+}
+.landing-facts dd {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.landing-steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: landing-step;
+}
+.landing-steps li {
+  padding: 16px;
+  border: 1px solid var(--h5-line);
+  border-radius: 14px;
+  background: var(--h5-surface);
+  counter-increment: landing-step;
+}
+.landing-steps h3::before {
+  content: counter(landing-step) '. ';
+}
+.landing-steps h3 {
+  font-size: 15px;
+}
+.landing-steps li p,
+.landing-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--hl-ink-2);
+}
+.landing-note {
+  margin-top: 12px;
+}
+.landing-shops,
+.area-links nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.landing-shops a,
+.area-links nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--h5-line);
+  border-radius: 999px;
+  background: var(--h5-surface);
+  font-size: 14px;
+}
+.market-page > .area-links {
+  margin-block: 32px 40px;
+}
+.landing-menu .landing-facts {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.footer-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.footer-languages a[aria-current] {
+  font-weight: 700;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 760px) {
+  .landing-steps ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-page .landing-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* These pages have no back arrow in the header, so the trail stays visible. */
+  .landing-page .detail-breadcrumb,
+  .discovery-article .detail-breadcrumb {
+    display: flex;
+    margin-bottom: 14px;
+    font-size: 12px;
+  }
+  .landing-page .page-title h1 {
+    font-size: 25px;
+    line-height: 1.35;
+  }
+  .market-page > .area-links {
+    display: block;
+    margin-block: 20px 0;
+  }
+}
+
+@media (max-width: 760px) {
+  /* The body already leaves room for the bottom navigation; pages added it a second time. */
+  body:has(.h5-bottom-nav) main:is(.market-page, .booking-directory) {
+    padding-bottom: 24px;
+  }
+
+  /* The back link is an arrow here; its words stay available to screen readers. */
+  .customer-header .mobile-back > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .customer-header .mobile-back {
+    position: relative;
+  }
+
+  /* One heading font: these few still used the older display face. */
+  body:has(.h5-consumer-demo)
+    :is(.booking-preview, .quality-section, .visit-page, .page-section)
+    :is(h1, h2, h3) {
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+  body:has(.h5-consumer-demo) .booking-preview > h2 {
+    font-size: 19px;
+    line-height: 1.4;
+  }
+
+  /* City switch: a short divider next to the logo instead of a full-height rule. */
+  .h5-home .h5-home-header .h5-home-area {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .h5-home .h5-home-header .h5-home-area::before {
+    content: '';
+    height: 16px;
+    margin-right: 7px;
+    border-left: 1px solid;
+    opacity: 0.35;
+  }
+
+  /* Shop team: photo left, facts right, one therapist per row. */
+  .storefront-page .shop-team-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .storefront-page .therapist-card .portrait-link {
+    height: 112px;
+  }
+  .storefront-page .therapist-card .mobile-card-book {
+    display: inline;
+  }
+  .storefront-page .therapist-card .card-cta {
+    padding: 10px 13px;
+  }
+  .therapist-card .portrait-sample {
+    inset: 4px auto auto 4px;
+  }
+
+  /* Detail pages: even gaps between sections. */
+  body:has(.customer-header)
+    main.therapist-detail-page
+    .detail-main
+    > :is(.detail-section, .therapist-reviews) {
+    margin-top: 0;
+    padding-top: 20px;
+  }
+  .therapist-detail-page .visit-note-grid > div,
+  .storefront-guidance .visit-note-grid > div {
+    padding-block: 14px;
+  }
+
+  /* Choose a therapist: the fee goes under the text, which gets the full width. */
+  .preference-picker > button {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 6px 12px;
+    align-items: start;
+  }
+  .preference-picker > button > .preference-fee {
+    grid-column: 2;
+    margin: 0;
+    white-space: normal;
+  }
+  .preference-picker > button > .preference-fee > small {
+    display: inline;
+    margin: 0 0 0 6px;
+  }
+
+  /* Order: tighter card, and both main actions side by side. */
+  .customer-order-detail .customer-state-card {
+    margin-block: 14px 16px;
+    padding: 18px 16px;
+    gap: 14px;
+  }
+  .customer-order-detail .customer-state-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+  }
+  .customer-order-detail .customer-state-actions .button {
+    width: 100%;
+    padding-inline: 10px;
+  }
+  .customer-order-detail .order-detail-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 4px;
+    scrollbar-width: none;
+  }
+  .customer-order-detail .order-detail-nav > a {
+    flex-shrink: 0;
+  }
+}
+
+/* ---------- PC ---------- */
+@media (min-width: 1101px) {
+  /* Page end: the footer follows the content instead of floating in empty space. */
+  body:has(.customer-header) footer {
+    margin-top: 0;
+    padding-top: 0;
+  }
+  body:has(.customer-header) .footer-content {
+    padding-block: 28px;
+  }
+  body:has(.customer-header) .footer-bottom {
+    padding-block: 14px;
+  }
+  body:has(.customer-header) main.page-section,
+  body:has(.customer-header) main.booking-directory,
+  body:has(.customer-header) main.detail-page {
+    padding-bottom: 56px;
+  }
+
+  /* Home: the offer uses the full row. */
+  body:has(.customer-header) main.market-page .h5-home-offer {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+  /* The detailed filter belongs to the search bar above it. */
+  body:has(.customer-header) main.market-page .consumer-directory-link {
+    padding: 12px 0 0;
+    text-align: right;
+  }
+  body:has(.customer-header) main.market-page .customer-home-services {
+    margin-top: 8px;
+    padding-bottom: 48px;
+  }
+
+  /* Services: photos as tall as on the home page. */
+  body:has(.customer-header) main.booking-service-directory .consumer-service-grid img {
+    height: 180px;
+  }
+
+  /* Therapists: five or six fill two rows of three rather than leaving half a row empty. */
+  body:has(.customer-header)
+    main.booking-therapist-directory.h5-directory-v2
+    .h5-therapist-list:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body:has(.customer-header)
+    main.booking-therapist-directory.h5-directory-v2
+    .h5-therapist-card.hl-person-card
+    .hl-person-photo,
+  body:has(.customer-header)
+    main.booking-therapist-directory.h5-directory-v2
+    .h5-therapist-card.hl-person-card
+    .hl-person-photo
+    :is(a, img) {
+    height: 250px;
+    aspect-ratio: auto;
+  }
+  /* Price rows line up across a row, with or without the instant badge above them. */
+  body:has(.customer-header)
+    main.booking-therapist-directory.h5-directory-v2
+    .hl-person-card
+    .h5-therapist-copy
+    > .h5-directory-price.h5-directory-price {
+    margin-top: auto;
+  }
+  body:has(.customer-header)
+    main.booking-therapist-directory.h5-directory-v2
+    .hl-person-card
+    .h5-therapist-action.h5-therapist-action {
+    margin-top: 0;
+  }
+  body:has(.customer-header) main.booking-therapist-directory.h5-directory-v2 .h5-area-note {
+    margin: 12px 0 16px;
+  }
+
+  /* Therapist detail: each section is a card with the same gap, as on the shop page. */
+  body:has(.customer-header) main.therapist-detail-page .detail-main {
+    row-gap: 20px;
+  }
+  body:has(.customer-header) main.therapist-detail-page .detail-main > .detail-section {
+    margin: 0;
+    padding: 24px;
+    gap: 14px;
+    border: 1px solid var(--h5-line);
+    border-radius: var(--pc-radius);
+    background: var(--h5-surface);
+  }
+  body:has(.customer-header) main.therapist-detail-page .detail-main > .therapist-reviews {
+    margin: 0;
+  }
+  body:has(.customer-header) main.therapist-detail-page .therapist-reviews > .quality-section {
+    margin: 0;
+    padding: 24px;
+    border-radius: var(--pc-radius);
+  }
+  body:has(.customer-header)
+    main.therapist-detail-page
+    .detail-main
+    :is(.detail-section, .quality-section)
+    h2 {
+    margin: 0 0 8px;
+    font-size: 21px;
+    line-height: 1.4;
+  }
+  body:has(.customer-header) main.therapist-detail-page .detail-service-menu {
+    margin-top: 8px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  body:has(.customer-header) main.therapist-detail-page .detail-service-menu > a {
+    padding-inline: 0;
+  }
+  body:has(.customer-header) main.therapist-detail-page .affiliated-shop {
+    margin: 0;
+    box-shadow: none;
+  }
+  body:has(.customer-header) main.therapist-detail-page .related-team {
+    margin-top: 28px;
+    padding-top: 28px;
+  }
+  body:has(.customer-header) main.therapist-detail-page .related-team .section-heading {
+    margin-bottom: 16px;
+  }
+  body:has(.customer-header) main.therapist-detail-page .related-team .section-heading h2 {
+    font-size: 24px;
+  }
+
+  /* Before you book: three short notes read across on both detail pages. */
+  body:has(.customer-header) main.storefront-page .storefront-guidance .visit-note-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  /* Order: joined progress steps, actions at the end of the row. */
+  .customer-order-detail .customer-order-progress li {
+    position: relative;
+  }
+  .customer-order-detail .customer-order-progress li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 14px;
+    left: 38px;
+    right: 0;
+    border-top: 1px solid var(--h5-line);
+  }
+  .customer-order-detail > .booking-actions {
+    justify-content: flex-end;
+  }
+
+  /* Discover: three columns balance portrait and text posts; portraits are square. */
+  .h5-discovery-feed .h5-feed-columns {
+    columns: 3;
+  }
+  .h5-discovery-feed .h5-feed-image.is-portrait {
+    aspect-ratio: 1;
+  }
+  .h5-discovery-feed .h5-feed-image.is-portrait img {
+    object-position: center top;
+  }
+
+  /* Support: the filters keep clear of the heading rule. */
+  .customer-page .case-filters,
+  body:has(.customer-header) .case-filters {
+    padding-top: 16px;
+  }
+}

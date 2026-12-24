@@ -6,11 +6,12 @@ import { asLocale, t } from '@/lib/i18n';
 import { directoryQuery, directoryHref } from '@/lib/therapist-directory-model';
 import { ht } from '@/lib/h5-i18n';
 import { seo } from '@/lib/seo';
+import { pageCopy } from '@/lib/seo-copy';
 import type { MobileBootstrap, MobileTherapists } from '@hogulink/contracts';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const l = asLocale((await params).locale);
-  return seo(l, '/therapists', t(l, 'explore'), ht(l, 'welcomeSub'));
+  return seo(l, '/therapists', pageCopy(l, 'therapists'));
 }
 export default async function Page({
   params,

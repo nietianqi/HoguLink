@@ -3,13 +3,13 @@ import { browseListHref } from '@/lib/booking-browse-model';
 import { DiscoveryHub } from '@/components/discovery-hub';
 import { serverApi } from '@/lib/api';
 import { asLocale } from '@/lib/i18n';
-import { xt } from '@/lib/discovery-i18n';
 import { seo } from '@/lib/seo';
+import { pageCopy } from '@/lib/seo-copy';
 import type { DiscoveryFeed } from '@hogulink/contracts';
 import { discoveryApiParams, discoveryQuery } from '@/lib/discovery-feed-model';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const l = asLocale((await params).locale);
-  return seo(l, '/discover', xt(l, 'discover'), xt(l, 'intro'));
+  return seo(l, '/discover', pageCopy(l, 'discover'));
 }
 export default async function Page({
   params,

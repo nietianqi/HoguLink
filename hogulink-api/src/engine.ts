@@ -608,7 +608,7 @@ export class Engine {
           )
           .sort((a, b) => a.durationMinutes - b.durationMinutes)
           .map((x) => toPublicOffering(x, this.now())),
-        demo: true,
+        demo: (process.env.APP_MODE ?? 'demo') === 'demo',
         bookingRules: {
           nominationFee: config.nominationFee,
           cancellationPolicy: { ...config.cancellation },

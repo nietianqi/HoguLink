@@ -65,7 +65,7 @@ body {
 .hero-copy {
   padding: 50px 22px 48px 52px;
 }
-.hero h1 {
+.hero .hero-title {
   font-family: var(--font-display);
   font-size: clamp(35px, 3.2vw, 49px);
   font-weight: 500;
@@ -73,7 +73,7 @@ body {
   line-height: 1.5;
   margin: 23px 0 18px;
 }
-.hero h1 em {
+.hero .hero-title em {
   color: var(--hl-ink-2);
 }
 .hero p {
@@ -1251,7 +1251,7 @@ footer {
   .care-layout {
     grid-template-columns: 300px minmax(0, 1fr);
   }
-  .hero h1 {
+  .hero .hero-title {
     font-size: 35px;
   }
   .hero-copy {
@@ -1309,7 +1309,7 @@ footer {
   .hero-copy {
     padding: 30px 26px 22px;
   }
-  .hero h1 {
+  .hero .hero-title {
     font-size: 32px;
     margin: 17px 0 12px;
     line-height: 1.5;

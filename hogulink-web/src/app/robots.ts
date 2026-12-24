@@ -1,7 +1,9 @@
 import type { MetadataRoute } from 'next';
-export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: [{ userAgent: '*', disallow: '/' }],
-    sitemap: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/sitemap.xml`,
-  };
+import { siteIndexable } from '@/lib/seo';
+import { robotsRules } from '@/lib/seo-model';
+
+// The switch belongs to the running server, not to the build that produced it.
+export const dynamic = 'force-dynamic';
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  return robotsRules(await siteIndexable());
 }

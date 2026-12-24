@@ -93,7 +93,7 @@ export function BookingBrowseHeader({
     <header className="booking-browse-header">
       <div className="booking-browse-heading">
         <BrowseReturnLink locale={l} fallback={kind} q={q} home className="booking-browse-back" />
-        <h1>{bf(l, 'booking')}</h1>
+        <h1>{bf(l, `${kind}Heading`)}</h1>
         <select
           className="booking-browse-locale"
           aria-label="Language"

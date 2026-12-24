@@ -24,5 +24,5 @@ export function proxy(request: NextRequest) {
   return response;
 }
 export const config = {
-  matcher: ['/((?!v1|_next|favicon.ico|portraits|calm-room.svg|sitemap|robots.txt).*)'],
+  matcher: ['/((?!v1|_next|favicon.ico|images|og/|portraits|calm-room.svg|sitemap|robots.txt).*)'],
 };

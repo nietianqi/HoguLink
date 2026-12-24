@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { clock, md } from '@/lib/media-i18n';
 import { MobileSheet } from './mobile-ui';
 import { useSession } from './booking-form';
+import { Photo } from './photo';
 
 type Slide = PublicListingMedia & { main?: boolean };
 const REASONS: ListingMediaReportReason[] = [
@@ -136,10 +137,13 @@ export function TherapistMedia({
                   onClick={() => setZoom(i)}
                   aria-label={`${md(l, 'enlarge')} · ${s.main ? md(l, 'mainPhoto') : md(l, 'photo')}`}
                 >
-                  <img
-                    src={s.url}
+                  <Photo
+                    src={s.url!}
                     alt={s.main ? name : `${name} · ${md(l, 'photo')} ${i}`}
-                    loading={i === 0 ? 'eager' : 'lazy'}
+                    width={800}
+                    height={1000}
+                    sizes="(max-width: 760px) 100vw, 640px"
+                    eager={i === 0}
                   />
                   <Maximize2 size={16} className="therapist-media-zoom" aria-hidden="true" />
                 </button>

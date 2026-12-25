@@ -33,6 +33,7 @@ import { shopCopy } from '@/lib/seo-copy';
 import { breadcrumbData, shopData as shopMarkup } from '@/lib/structured-data';
 import { bf } from '@/lib/booking-browse-i18n';
 import { JsonLd } from '@/components/json-ld';
+import { ServedAreas } from '@/components/served-areas';
 import { DetailBreadcrumb, VisitNotes } from '@/components/visit-shared';
 import { PublicReviews } from '@/components/experience-ui';
 import { StoreFavoriteToggle } from '@/components/engagement-ui';
@@ -383,7 +384,12 @@ export default async function Page({
           <ShopGallery locale={l} name={s.name[l]} photos={profile?.photos ?? []} />
         </section>
         <div className="storefront-section storefront-guidance">
-          <VisitNotes locale={l} store={s} rules={catalog.bookingRules} />
+          <VisitNotes
+            locale={l}
+            store={s}
+            rules={catalog.bookingRules}
+            linkAreas={team.length > 0}
+          />
           {venue && <VenueInfo locale={l} venue={venue} />}
           <details className="storefront-policy">
             <summary>{sf(l, 'policy')}</summary>
@@ -435,7 +441,9 @@ export default async function Page({
               </div>
               <div>
                 <dt>{t(l, 'coverage')}</dt>
-                <dd>{s.areas.map((a) => areaName(l, a)).join(' / ')}</dd>
+                <dd>
+                  <ServedAreas locale={l} areas={s.areas} linked={home && team.length > 0} />
+                </dd>
               </div>
               <div>
                 <dt>{t(l, 'payment')}</dt>

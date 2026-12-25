@@ -1,0 +1,74 @@
+import type { Localized } from '@hogulink/contracts';
+
+const text = (zh: string, ja: string, en: string): Localized => ({ 'zh-cn': zh, ja, en });
+/** Short answers on the service page. Each states a rule the booking flow already enforces. */
+export const visitQuestions: { question: Localized; answer: Localized; guide?: string }[] = [
+  {
+    question: text(
+      '上门和到店有什么不同？',
+      '出張と訪問は違いますか？',
+      'Is in-home relaxation the same as in-room?',
+    ),
+    answer: text(
+      '上门是技师前往你的住宅或酒店，到店是你前往店铺。有些店铺只提供其中一种，预约时由你选择。',
+      '呼び方が違うだけで、どちらもセラピストがご自宅やホテルに伺うサービスです。店舗で受けるサービスとは、予約のときに選び分けます。',
+      'Yes. In-room, in-home and mobile relaxation all mean that the therapist comes to you, at a hotel or a private home. Visiting a shop is a separate choice when you book.',
+    ),
+  },
+  {
+    question: text(
+      '可以在酒店使用吗？',
+      'ホテルでも利用できますか？',
+      'Can I book it to my hotel?',
+    ),
+    answer: text(
+      '可以，前提是酒店允许访客进入客房。',
+      'はい。客室への来客をホテルが認めている場合に利用できます。',
+      'Yes, as long as your hotel allows visitors in guest rooms.',
+    ),
+    guide: 'booking-to-your-hotel',
+  },
+  {
+    question: text(
+      '总价包含哪些费用？',
+      '料金には何が含まれますか？',
+      'What does the price include?',
+    ),
+    answer: text(
+      '服务价、交通费、指名费和部分时段的附加费。提交预约前会全部列明。',
+      'サービス料、交通費、指名料、時間帯の追加料金です。予約を送信する前にすべて表示されます。',
+      'The service, travel, any nomination fee and any time-of-day surcharge. All of it is listed before you book.',
+    ),
+    guide: 'visit-fees-explained',
+  },
+  {
+    question: text('必须指定技师吗？', '指名は必要ですか？', 'Do I have to choose a therapist?'),
+    answer: text(
+      '不必。由店铺安排技师时，不收指名费。',
+      'いいえ。店舗におまかせなら、指名料なしで予約できます。',
+      'No. Let the shop assign someone and there is no nomination fee.',
+    ),
+    guide: 'nomination-and-shop-assignment',
+  },
+  {
+    question: text('可以取消吗？', 'キャンセルできますか？', 'Can I cancel?'),
+    answer: text(
+      '店铺受理前取消免费。受理后，按预约时显示的取消条件处理。',
+      '店舗の受付前なら無料です。受付後は、予約時に表示されたキャンセル条件に従います。',
+      'Cancelling is free until the shop accepts. After that, the terms shown when you booked apply.',
+    ),
+  },
+  {
+    question: text(
+      '和整体有什么区别？',
+      '整体とは違いますか？',
+      'How is it different from seitai?',
+    ),
+    answer: text(
+      '放松服务以休息为目的，不提供治疗。',
+      'リラクゼーションはくつろぐためのサービスで、治療は行いません。',
+      'Relaxation is for rest and is not a treatment.',
+    ),
+    guide: 'relaxation-and-seitai',
+  },
+];

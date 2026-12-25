@@ -49,6 +49,10 @@ export function sitemapPaths(
   }
 }
 
+/** Only the guides record when their wording last changed; a guessed date would be worse than none. */
+const changedOn = (path: string) =>
+  discoveryArticles.find((a) => path === `/guides/${a.slug}`)?.updatedOn;
+
 const escape = (value: string) =>
   value.replace(
     /[&<>"']/g,
@@ -67,8 +71,10 @@ export function urlsetXml(paths: string[], base = siteUrl()) {
           `<xhtml:link rel="alternate" hreflang="${lang}" href="${escape(`${base}/${l}${path}`)}"/>`,
       )
       .join('');
+    const date = changedOn(path);
+    const lastmod = date ? `<lastmod>${date}</lastmod>` : '';
     return locales.map(
-      (l) => `<url><loc>${escape(`${base}/${l}${path}`)}</loc>${alternates}</url>`,
+      (l) => `<url><loc>${escape(`${base}/${l}${path}`)}</loc>${lastmod}${alternates}</url>`,
     );
   });
   return `${head}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${entries.join('')}</urlset>`;

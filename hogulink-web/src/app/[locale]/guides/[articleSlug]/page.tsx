@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
-import { asLocale, t } from '@/lib/i18n';
+import { asLocale, localeMap, t } from '@/lib/i18n';
 import { seo } from '@/lib/seo';
 import { reviewedPages } from '@/lib/seo-model';
 import { articleData } from '@/lib/structured-data';
 import { lt } from '@/lib/landing-i18n';
 import { JsonLd } from '@/components/json-ld';
+import { GuideLinks } from '@/components/guide-links';
 import { PageBreadcrumb } from '@/components/page-breadcrumb';
 import Link from 'next/link';
 import { discoveryArticles } from '@/lib/discovery-content';
@@ -48,10 +49,14 @@ export default async function Page({
   const article = discoveryArticles.find((a) => a.slug === p.articleSlug);
   if (article) {
     const l = asLocale(p.locale);
+    const reviewed = reviewedPages.has(`/guides/${article.slug}`);
     return (
       <main id="main" className="wrap page-section">
         <JsonLd
-          data={articleData(l, `/guides/${article.slug}`, article.title[l], article.summary[l])}
+          data={articleData(l, `/guides/${article.slug}`, article.title[l], article.summary[l], {
+            published: article.publishedOn,
+            modified: article.updatedOn,
+          })}
         />
         <article className="guide-content discovery-article">
           <PageBreadcrumb
@@ -65,7 +70,16 @@ export default async function Page({
           <span className="quality-eyebrow">HOGULINK / FIELD NOTES</span>
           <h1>{article.title[l]}</h1>
           <p className="discovery-article-intro">{article.summary[l]}</p>
-          <p className="notice">{xt(l, 'editorial')}</p>
+          <p className="guide-updated">
+            {lt(l, 'updated')}{' '}
+            <time dateTime={article.updatedOn}>
+              {new Intl.DateTimeFormat(localeMap[l].code, {
+                dateStyle: 'long',
+                timeZone: 'UTC',
+              }).format(new Date(article.updatedOn))}
+            </time>
+          </p>
+          {!reviewed && <p className="notice">{xt(l, 'editorial')}</p>}
           {article.sections.map((s, i) => (
             <section key={i}>
               <h2>{s.heading[l]}</h2>
@@ -80,6 +94,7 @@ export default async function Page({
               {xt(l, 'shops')}
             </Link>
           </div>
+          <GuideLinks locale={l} except={article.slug} title={lt(l, 'otherGuides')} />
         </article>
       </main>
     );

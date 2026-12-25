@@ -37,6 +37,11 @@ export type InboxFilter = 'all' | 'unread' | 'bookings' | 'support';
 export type DiscoveryArticle = {
   slug: string;
   category: 'planning' | 'safety';
+  /** Calendar dates (JST) of the first publication and the last real change to the wording. */
+  publishedOn: string;
+  updatedOn: string;
+  /** Illustrations for the Discover card, cover first. */
+  images: string[];
   title: Localized;
   summary: Localized;
   sections: { heading: Localized; text: Localized }[];

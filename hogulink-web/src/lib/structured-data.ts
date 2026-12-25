@@ -147,13 +147,21 @@ export function therapistData(
   };
 }
 
-export function articleData(l: Locale, path: string, title: string, description: string): Data {
+export function articleData(
+  l: Locale,
+  path: string,
+  title: string,
+  description: string,
+  dates: { published: string; modified: string },
+): Data {
   return {
     '@context': context,
     '@type': 'Article',
     headline: title,
     description: snippet(description, l),
     inLanguage: localeMap[l].code,
+    datePublished: dates.published,
+    dateModified: dates.modified,
     mainEntityOfPage: absolute(`/${l}${path}`),
     image: absolute(`/og/${l}.jpg`),
     author: { '@type': 'Organization', name: 'HoguLink', url: absolute('/ja') },

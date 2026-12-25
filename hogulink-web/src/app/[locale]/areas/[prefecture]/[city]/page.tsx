@@ -5,12 +5,13 @@ import { ArrowRight } from 'lucide-react';
 import { travelFeeFor } from '@hogulink/contracts';
 import { TherapistCard } from '@/components/catalog';
 import { AreaLinks } from '@/components/area-links';
+import { GuideLinks } from '@/components/guide-links';
 import { PageBreadcrumb } from '@/components/page-breadcrumb';
 import { BookingSteps } from '@/components/booking-steps';
 import { serverApi, type Catalog } from '@/lib/api';
 import { asLocale, t, areas, areaName, languageNames, money } from '@/lib/i18n';
 import { bf } from '@/lib/booking-browse-i18n';
-import { lt } from '@/lib/landing-i18n';
+import { areaPlaces, lt } from '@/lib/landing-i18n';
 import { serviceChoices, choiceModePrices } from '@/lib/consumer-model';
 import { coveredAreas } from '@/lib/sitemap-model';
 import { areaCopy } from '@/lib/seo-copy';
@@ -63,6 +64,7 @@ export default async function Page({ params }: { params: Params }) {
           },
         ]
       : []),
+    { term: lt(l, 'neighbourhoods'), value: areaPlaces(l, p.city).join(' · ') },
     { term: lt(l, 'provider'), value: String(stores.length) },
     {
       term: lt(l, 'languages'),
@@ -119,6 +121,7 @@ export default async function Page({ params }: { params: Params }) {
         ))}
       </ul>
       <BookingSteps locale={l} />
+      <GuideLinks locale={l} />
       <AreaLinks
         locale={l}
         areas={coveredAreas(all).filter((area) => area !== p.city)}

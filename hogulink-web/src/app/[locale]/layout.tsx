@@ -20,9 +20,8 @@ export default async function LocaleLayout({
       <a className="skip-link" href="#main">
         {l === 'ja' ? '本文へ' : l === 'en' ? 'Skip to content' : '跳至正文'}
       </a>
-      <Suspense>
-        <Header locale={l} />
-      </Suspense>
+      {/* No Suspense here: a streamed header arrives late and pushes the page down. */}
+      <Header locale={l} />
       {children}
       <Suspense>
         <BrowseHistoryManager />

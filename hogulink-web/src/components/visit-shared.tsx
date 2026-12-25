@@ -2,12 +2,13 @@ import Link from 'next/link';
 import { Check, ShieldCheck, ReceiptText, MapPin } from 'lucide-react';
 import type { Locale } from '@hogulink/contracts';
 import type { PublicStore, BookingRules } from '@/lib/api';
-import { t, areaName } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { vt, acceptanceHelp, policyText } from '@/lib/visit-i18n';
 import { visitPreferences } from '@/lib/visit-model';
 import { sv } from '@/lib/service-mode-i18n';
 import type { BrowseKind } from '@/lib/booking-browse-model';
 import { BrowseReturnLink } from './booking-browse';
+import { ServedAreas } from './served-areas';
 export function VisitSteps({
   locale: l,
   step,
@@ -81,9 +82,12 @@ export function VisitNotes({
   hotelOnly = false,
   rules,
   inStore = false,
+  linkAreas = true,
 }: {
   locale: Locale;
   store: PublicStore;
+  /** Area pages exist only where the shop has someone to send. */
+  linkAreas?: boolean;
   hotelOnly?: boolean;
   rules?: BookingRules;
   inStore?: boolean;
@@ -98,7 +102,9 @@ export function VisitNotes({
           {store.homeVisitsEnabled !== false && (
             <>
               <strong>{sv(l, 'HOME_VISIT')}</strong>
-              <p>{store.areas.map((x) => areaName(l, x)).join(' · ')}</p>
+              <p>
+                <ServedAreas locale={l} areas={store.areas} linked={linkAreas} />
+              </p>
               <p>{vt(l, hotelOnly ? 'hotelHelp' : 'homeHelp')}</p>
             </>
           )}

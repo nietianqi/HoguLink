@@ -121,17 +121,12 @@ export class DiscoveryService {
       author: { id: p.id, name: p.name, kind: 'therapist', slug: p.slug, photo: p.photo },
       stats: blank(),
     }));
-    const guides: DiscoveryPost[] = discoveryArticles.map((a, i) => ({
+    const guides: DiscoveryPost[] = discoveryArticles.map((a) => ({
       id: `guide-${a.slug}`,
       kind: a.category === 'safety' ? 'safety' : 'guide',
       title: a.title,
       summary: a.summary,
-      images:
-        i === 0
-          ? ['/images/quiet-interior-v1.png', '/images/h5-relaxation.png']
-          : i === 1
-            ? ['/images/h5-service-90.png', '/images/h5-treatment.png']
-            : ['/images/h5-booking-care.png', '/images/h5-relaxation.png'],
+      images: a.images,
       portrait: false,
       sample: false,
       illustration: true,

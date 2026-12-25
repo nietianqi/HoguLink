@@ -5,10 +5,13 @@ export const discoveryArticles: DiscoveryArticle[] = [
   {
     slug: 'choose-your-visit',
     category: 'planning',
+    publishedOn: '2026-10-19',
+    updatedOn: '2026-12-25',
+    images: ['/images/quiet-interior-v1.png', '/images/h5-relaxation.png'],
     title: text(
-      '先选一段属于自己的时间',
-      '自分のための時間を選ぶ',
-      'Make a little time for yourself',
+      '60、90还是120分钟？怎么选放松时长',
+      '60分・90分・120分、リラクゼーションの時間の選び方',
+      '60, 90 or 120 minutes: choosing a relaxation session',
     ),
     summary: text(
       '从时长、地区和服务语言开始，让预约更适合你的日常。',
@@ -16,6 +19,14 @@ export const discoveryArticles: DiscoveryArticle[] = [
       'Start with a duration, area and language that fit your day.',
     ),
     sections: [
+      {
+        heading: text('按你的空闲时间选', '空いている時間から選ぶ', 'Start from the time you have'),
+        text: text(
+          '想在行程间隙或睡前短暂休息，可以选60分钟；想慢慢放松，可以选90或120分钟。所选时长就是服务时间，技师往返的时间不计算在内。',
+          '予定の合間や就寝前に短く休みたいときは60分、ゆっくり過ごしたいときは90分か120分が目安です。選んだ時間はサービスの時間で、セラピストの移動時間は含みません。',
+          'Sixty minutes suits a short break between plans or before bed. Choose 90 or 120 minutes for an unhurried session. The length you choose is service time and does not include the therapist’s travel.',
+        ),
+      },
       {
         heading: text('先看时长与总价', '時間と合計料金を確認', 'Start with duration and total'),
         text: text(
@@ -41,10 +52,13 @@ export const discoveryArticles: DiscoveryArticle[] = [
   {
     slug: 'nomination-and-shop-assignment',
     category: 'planning',
+    publishedOn: '2026-10-19',
+    updatedOn: '2026-12-25',
+    images: ['/images/h5-service-90.png', '/images/h5-treatment.png'],
     title: text(
-      '指定技师，还是由店铺安排？',
-      '指名とおまかせ、どう違う？',
-      'Choose a therapist, or let the shop assign?',
+      '指名费是什么？指定技师和店铺安排的区别',
+      '指名料とは？指名とおまかせの違い',
+      'Nomination fees: choose a therapist or let the shop assign',
     ),
     summary: text(
       '两种选择，都保留明确的服务责任与费用说明。',
@@ -77,10 +91,13 @@ export const discoveryArticles: DiscoveryArticle[] = [
   {
     slug: 'a-considered-first-visit',
     category: 'safety',
+    publishedOn: '2026-10-19',
+    updatedOn: '2026-12-25',
+    images: ['/images/h5-booking-care.png', '/images/h5-relaxation.png'],
     title: text(
-      '第一次预约，把安心放在前面',
-      '初めての予約、安心を大切に',
-      'A considered first visit',
+      '第一次预约上门放松，先确认这几点',
+      '初めての出張リラクゼーション、予約前の確認事項',
+      'Your first relaxation visit: what to check before booking',
     ),
     summary: text(
       '确认提供方、地址使用范围，以及需要帮助时的入口。',
@@ -106,6 +123,175 @@ export const discoveryArticles: DiscoveryArticle[] = [
           '完整地址仅在任务所需期间向已确认的履约技师显示。通过订单内消息沟通；服务问题可从对应订单发起售后。骚扰与性服务被禁止，涉及隐私或安全的工单仅平台处理。紧急情况请联系当地紧急服务。',
           '詳しい住所は、業務に必要な期間だけ確認済みの担当者に表示されます。連絡は予約内メッセージへ。問題があれば該当予約からお問い合わせください。ハラスメント・性的サービスは禁止です。プライバシー・安全案件は運営のみが対応します。緊急時は地域の緊急窓口へ。',
           'The full address is shown only to the confirmed therapist while needed for the task. Use booking messages to communicate and open a support case for a service issue. Harassment and sexual services are prohibited. Privacy and safety cases are handled only by the platform. Use local emergency services in an emergency.',
+        ),
+      },
+    ],
+  },
+  {
+    slug: 'visit-fees-explained',
+    category: 'planning',
+    publishedOn: '2026-12-25',
+    updatedOn: '2026-12-25',
+    images: ['/images/h5-service-120.png', '/images/h5-booking-care.png'],
+    title: text(
+      '上门放松的费用怎么算？',
+      '出張リラクゼーションの料金の見方',
+      'What does a relaxation visit in Tokyo cost?',
+    ),
+    summary: text(
+      '总价包括服务价、交通费、指名费和时段附加费，提交预约前会全部列明。',
+      '合計はサービス料・交通費・指名料・時間帯の追加料金。予約を送信する前にすべて確認できます。',
+      'The total covers the service, travel, any nomination fee and any time-of-day surcharge. You see all of it before you book.',
+    ),
+    sections: [
+      {
+        heading: text('总价包含什么', '料金の内訳', 'What is in the total'),
+        text: text(
+          '服务价由店铺按项目和时长设定。交通费按你选择的服务地区计算。指定技师时会加指名费，由店铺安排则不收。部分店铺在深夜等时段加收附加费，选定时间后会单独列出。',
+          'サービス料は店舗がメニューと時間ごとに設定します。交通費は訪問先のエリアで決まります。指名料は担当者を指名した場合のみで、店舗におまかせなら不要です。深夜など時間帯の追加料金を設ける店舗もあり、日時を選ぶと金額が表示されます。',
+          'Each shop sets its service price by menu and length. The travel fee depends on the area you choose. A nomination fee applies only when you pick a therapist, not when the shop assigns one. Some shops add a surcharge for certain hours, such as late night, and it is listed once you choose a time.',
+        ),
+      },
+      {
+        heading: text(
+          '列表价格和最终金额',
+          '一覧の料金と最終金額',
+          'List prices and your final price',
+        ),
+        text: text(
+          '列表显示的是最低总价。选好地区、技师和时间后，预约页会重新计算并列出每一项。提交后，店铺再调价也不会影响你的订单。',
+          '一覧に表示されるのは最も安い合計金額です。エリア・担当者・日時を選ぶと、予約画面で計算し直し、内訳を表示します。送信後に店舗が料金を変更しても、その予約の金額は変わりません。',
+          'Lists show the lowest total. Once you choose an area, therapist and time, the booking page works it out again and lists every item. If the shop changes its prices after you submit, your booking keeps its price.',
+        ),
+      },
+      {
+        heading: text(
+          '什么时候扣款，能否取消',
+          '請求のタイミングとキャンセル',
+          'When you are charged, and cancelling',
+        ),
+        text: text(
+          '预约时只做支付保障，不会马上扣款。服务结束后由你确认完成，或72小时内没有提出异议时才扣款。店铺受理前取消免费；受理后按预约时显示的取消条件处理。',
+          '予約時は与信のみで、すぐには請求しません。サービス終了後にお客様が完了を確認したとき、または72時間異議がないときに請求します。店舗の受付前のキャンセルは無料です。受付後は、予約時に表示されたキャンセル条件に従います。',
+          'Booking secures the payment but does not charge you. You are charged after the session, once you confirm it is complete or after 72 hours without a dispute. Cancelling is free until the shop accepts. After that, the cancellation terms shown when you booked apply.',
+        ),
+      },
+      {
+        heading: text('需要给小费吗', 'チップは必要？', 'Do you tip in Japan?'),
+        text: text(
+          '日本没有给小费的习惯。预约页列出的总价之外，不需要再给技师现金。',
+          '日本ではチップの習慣はありません。予約画面の合計のほかに、担当者へ現金を渡す必要はありません。',
+          'Tipping is not customary in Japan. There is no need to give the therapist cash on top of the total shown on the booking page.',
+        ),
+      },
+    ],
+  },
+  {
+    slug: 'booking-to-your-hotel',
+    category: 'planning',
+    publishedOn: '2026-12-25',
+    updatedOn: '2026-12-25',
+    images: ['/images/h5-relaxation.png', '/images/quiet-interior-v1.png'],
+    title: text(
+      '在东京的酒店预约上门放松',
+      'ホテルに出張リラクゼーションを呼ぶときの確認事項',
+      'Booking a relaxation visit to your Tokyo hotel room',
+    ),
+    summary: text(
+      '先确认酒店允许访客进入客房，再选择地区、时间和服务语言。',
+      '客室に訪問できるかをホテルに確認してから、エリア・日時・対応言語を選びます。',
+      'Check that your hotel allows visitors in guest rooms, then choose an area, time and language.',
+    ),
+    sections: [
+      {
+        heading: text('先问酒店', 'まずホテルに確認', 'Ask your hotel first'),
+        text: text(
+          '有些酒店不允许访客进入客房，或要求访客先在前台登记。预约酒店服务时，需要确认你已取得酒店同意。',
+          '客室への来客を認めていないホテルや、フロントでの受付が必要なホテルがあります。ホテルへの訪問を予約するときは、ホテルの了承を得ていることの確認が必要です。',
+          'Some hotels do not allow visitors in guest rooms, or ask them to register at the front desk first. When you book a hotel visit, you need to confirm that your hotel has agreed.',
+        ),
+      },
+      {
+        heading: text('选地区和技师', 'エリアとセラピストを選ぶ', 'Choose your area and therapist'),
+        text: text(
+          '按酒店所在的区选择服务地区，例如银座和日本桥属于中央区，六本木和赤坂属于港区，浅草和上野属于台东区。技师页会列出服务语言，以及是否只接受酒店预约。',
+          'ホテルのある区をエリアとして選びます。銀座・日本橋は中央区、六本木・赤坂は港区、浅草・上野は台東区です。セラピストのページでは、対応言語と、ホテル限定かどうかを確認できます。',
+          'Choose the ward your hotel is in: Ginza and Nihonbashi are in Chuo, Roppongi and Akasaka in Minato, Asakusa and Ueno in Taito. Each therapist’s page lists the languages they speak and whether they visit hotels only.',
+        ),
+      },
+      {
+        heading: text(
+          '填写酒店名称和房间号',
+          'ホテル名と部屋番号を入力',
+          'Give your hotel name and room number',
+        ),
+        text: text(
+          '酒店预约必须填写酒店名称和房间号，所以请在办理入住、拿到房间号后再提交。完整地址只在任务所需期间向已确认的技师显示。',
+          'ホテルへの予約には、ホテル名と部屋番号の入力が必要です。チェックインして部屋番号が決まってから予約を送信してください。詳しい住所は、業務に必要な期間だけ確認済みの担当者に表示されます。',
+          'A hotel booking needs both the hotel name and your room number, so submit it after you have checked in and know the room. Your full address is shown only to the confirmed therapist while needed for the task.',
+        ),
+      },
+      {
+        heading: text('预约当天', '当日の過ごし方', 'On the day'),
+        text: text(
+          '请在约定时间前回到客房，并留意订单消息。行程有变时，请尽早在订单里联系店铺。',
+          '予約の時間までに客室に戻り、予約内メッセージを確認できるようにしておいてください。予定が変わったときは、早めに予約画面から店舗へご連絡ください。',
+          'Be back in your room before the start time and keep an eye on your booking messages. If your plans change, contact the shop from your booking as early as you can.',
+        ),
+      },
+    ],
+  },
+  {
+    slug: 'relaxation-and-seitai',
+    category: 'safety',
+    publishedOn: '2026-12-25',
+    updatedOn: '2026-12-25',
+    images: ['/images/h5-treatment.png', '/images/h5-service-90.png'],
+    title: text(
+      '放松服务和整体有什么区别？',
+      'リラクゼーションと整体の違い',
+      'Relaxation, seitai and licensed care: how they differ',
+    ),
+    summary: text(
+      '了解目的和资格的不同，再选择适合自己的服务。',
+      '目的と資格の違いを知って、自分に合うサービスを選ぶために。',
+      'Know the purpose and qualifications behind each before you choose.',
+    ),
+    sections: [
+      {
+        heading: text('放松服务', 'リラクゼーション', 'Relaxation'),
+        text: text(
+          '放松服务的目的是让身心得到休息，不以治疗伤病或改善症状为目的。HoguLink 上可以预约的都是这一类服务。',
+          '心身をくつろがせることを目的としたサービスです。病気やけがの治療、症状の改善を目的とするものではありません。HoguLink で予約できるのは、このリラクゼーションです。',
+          'Relaxation services are for rest. They do not aim to treat an illness or injury or to improve symptoms. These are the services you can book on HoguLink.',
+        ),
+      },
+      {
+        heading: text('整体', '整体', 'Seitai'),
+        text: text(
+          '整体是日本对一类徒手调理服务的称呼，没有法律规定的国家资格，具体内容因店铺而异。',
+          '手技で体を整えることをうたうサービスの呼び名です。法律に基づく国家資格はなく、内容は店舗によって異なります。',
+          'Seitai is a Japanese name for hands-on services that aim to balance the body. There is no national licence for it, and what it involves varies by shop.',
+        ),
+      },
+      {
+        heading: text(
+          '需要国家资格的服务',
+          '国家資格が必要な施術',
+          'Services that need a national licence',
+        ),
+        text: text(
+          '在日本，按摩指压（あん摩マッサージ指圧）、针、灸和柔道整复，除医师外，只有持相应国家资格的人才能作为职业从事。HoguLink 上的放松服务不属于这些类别。',
+          'あん摩マッサージ指圧、はり、きゅう、柔道整復を業として行えるのは、医師のほか、それぞれの国家資格を持つ人だけです。HoguLink のリラクゼーションは、これらとは別のサービスです。',
+          'In Japan, anma massage and shiatsu, acupuncture, moxibustion and judo therapy may be practised as a business only by doctors and people who hold the matching national licence. Relaxation services on HoguLink are not any of these.',
+        ),
+      },
+      {
+        heading: text('有疼痛或不适时', '痛みや不調があるとき', 'If you have pain or feel unwell'),
+        text: text(
+          '有疼痛、受伤、慢性病，或正在怀孕时，请在预约前先咨询医疗机构。',
+          '痛みやけが、持病がある場合や妊娠中の場合は、予約の前に医療機関へご相談ください。',
+          'If you have pain, an injury or a medical condition, or if you are pregnant, speak to a medical professional before you book.',
         ),
       },
     ],

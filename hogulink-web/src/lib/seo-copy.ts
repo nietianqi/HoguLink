@@ -3,6 +3,7 @@ import type { PublicStore } from './api';
 import type { ModePrice } from './consumer-model';
 import { areas, areaName, languageNames, money, t } from './i18n';
 import type { PageSeo } from './seo-model';
+import { areaPlaces } from './landing-i18n';
 
 type Copy = Record<Locale, PageSeo>;
 const list = (l: Locale, items: string[]) =>
@@ -17,16 +18,16 @@ const allAreas = (l: Locale) =>
 const pages = {
   home: {
     ja: {
-      title: '東京の出張リラクゼーション予約',
-      description: `東京都心（${allAreas('ja')}）のリラクゼーション予約。エリア・対応言語・日時からセラピストと店舗を選び、指名料と交通費を含む料金を予約前に確認できます。`,
+      title: '東京の出張リラクゼーション予約｜ホテル・自宅へ',
+      description: `東京都心（${allAreas('ja')}）の出張・訪問リラクゼーション。エリア・対応言語・日時から選び、指名料と交通費を含む料金を予約前に確認できます。`,
     },
     en: {
-      title: 'Book a relaxation visit in Tokyo',
+      title: 'In-room relaxation in Tokyo: hotels and homes',
       description:
-        'Book a relaxation session in central Tokyo. Compare therapists and shops by area, language and time, and see nomination and travel fees before you book.',
+        'Book a relaxation therapist to your hotel room or home in central Tokyo. Compare by area, language and time, and see every fee before you book.',
     },
     'zh-cn': {
-      title: '东京上门放松服务预约',
+      title: '东京上门放松服务预约｜酒店与住宅',
       description: `预约东京都心（${allAreas('zh-cn')}）的放松服务。按地区、服务语言和时间挑选技师与店铺，指名费和交通费在预约前列明。`,
     },
   },
@@ -99,18 +100,19 @@ const pages = {
   },
   relaxation: {
     ja: {
-      title: 'リラクゼーションの内容・料金・予約の流れ',
+      title: '出張リラクゼーションとは｜料金・予約の流れ',
       description:
-        '東京で受けられるリラクゼーションの内容、時間別の料金、予約の流れをご案内します。治療・医療行為は行いません。',
+        '出張（訪問）リラクゼーションは、セラピストがご自宅やホテルに伺うサービスです。東京での時間別の料金と予約の流れをご案内します。治療・医療行為は行いません。',
     },
     en: {
-      title: 'Relaxation sessions: what to expect and prices',
+      title: 'How in-room relaxation works in Tokyo: prices and steps',
       description:
-        'What a relaxation session in Tokyo includes, prices by duration and how booking works. This is not medical or therapeutic treatment.',
+        'A relaxation therapist comes to your hotel room or home in Tokyo. See prices by duration and how booking works. This is not medical treatment.',
     },
     'zh-cn': {
-      title: '放松服务内容、价格与预约流程',
-      description: '了解东京放松服务的内容、各时长价格与预约流程。本服务不提供医疗或治疗。',
+      title: '什么是上门放松？价格与预约流程',
+      description:
+        '上门放松是由技师前往你的住宅或酒店提供的放松服务。了解东京各时长的价格和预约流程。本服务不提供医疗或治疗。',
     },
   },
 } satisfies Record<string, Copy>;
@@ -201,18 +203,19 @@ export function areaCopy(
 ): PageSeo {
   const place = areaName(l, area);
   const { therapists: n, shops: m } = counts;
+  const near = areaPlaces(l, area).slice(0, 2);
   return l === 'ja'
     ? {
-        title: `${place}の出張リラクゼーション`,
-        description: `${place}に訪問できるセラピスト${n}名、${m}店舗をご紹介。${fromPrice(l, prices)}対応言語・日時・料金を確認して、ご自宅やホテルへの訪問を予約できます。`,
+        title: `${place}（${list(l, near)}）の出張リラクゼーション`,
+        description: `${place}（${list(l, areaPlaces(l, area))}など）に訪問できるセラピスト${n}名、${m}店舗をご紹介。${fromPrice(l, prices)}対応言語と日時を選び、ご自宅やホテルへの訪問を予約できます。`,
       }
     : l === 'en'
       ? {
-          title: `Relaxation visits in ${place}, Tokyo`,
-          description: `${n} ${n === 1 ? 'therapist' : 'therapists'} from ${m} ${m === 1 ? 'shop' : 'shops'} can visit homes and hotels in ${place}. ${fromPrice(l, prices)} Check languages, times and fees, then book.`,
+          title: `Relaxation in ${place} (${list(l, near)}), Tokyo`,
+          description: `${n} ${n === 1 ? 'therapist' : 'therapists'} from ${m} ${m === 1 ? 'shop' : 'shops'} can visit homes and hotels in ${place}, including ${near.join(' and ')}. ${fromPrice(l, prices)}`,
         }
       : {
-          title: `东京${place}上门放松服务`,
-          description: `${place}现有${n}位技师、${m}家店铺可上门服务。${fromPrice(l, prices)}核对服务语言、时间和费用后，即可预约到家中或酒店。`,
+          title: `东京${place}（${list(l, near)}）上门放松服务`,
+          description: `${place}（${list(l, areaPlaces(l, area))}等）现有${n}位技师、${m}家店铺可上门服务。${fromPrice(l, prices)}核对服务语言、时间和费用后，即可预约到家中或酒店。`,
         };
 }

@@ -242,6 +242,64 @@ main.landing-page .page-title {
 .landing-menu .landing-facts {
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
+.guide-links ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--h5-line);
+  border-radius: 14px;
+  background: var(--h5-surface);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.guide-links svg {
+  flex-shrink: 0;
+}
+.guide-content .guide-links {
+  margin-top: 40px;
+}
+.guide-content .guide-links h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+}
+.guide-updated {
+  font-size: 12px;
+  color: var(--hl-ink-2);
+}
+.landing-questions > div {
+  padding: 16px 0;
+  border-top: 1px solid var(--h5-line);
+}
+.landing-questions h3 {
+  font-size: 15px;
+}
+.landing-questions p {
+  max-width: 760px;
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.landing-questions p a {
+  white-space: nowrap;
+}
+.served-areas a {
+  display: inline-block;
+  padding-block: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .footer-languages {
   display: flex;
   flex-wrap: wrap;
@@ -253,7 +311,8 @@ main.landing-page .page-title {
 
 /* ---------- Phones ---------- */
 @media (max-width: 760px) {
-  .landing-steps ol {
+  .landing-steps ol,
+  .guide-links ul {
     grid-template-columns: minmax(0, 1fr);
   }
   .landing-page .landing-facts {

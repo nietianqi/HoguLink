@@ -1,12 +1,15 @@
 import { notFound } from 'next/navigation';
 import { TherapistCard } from '@/components/catalog';
+import Link from 'next/link';
 import { AreaLinks } from '@/components/area-links';
+import { GuideLinks } from '@/components/guide-links';
 import { BookingSteps } from '@/components/booking-steps';
 import { PageBreadcrumb } from '@/components/page-breadcrumb';
 import { serverApi, type Catalog } from '@/lib/api';
 import { asLocale, money, t } from '@/lib/i18n';
 import { bf } from '@/lib/booking-browse-i18n';
 import { lt } from '@/lib/landing-i18n';
+import { visitQuestions } from '@/lib/visit-questions';
 import { serviceChoices } from '@/lib/consumer-model';
 import { coveredAreas } from '@/lib/sitemap-model';
 import { pageCopy } from '@/lib/seo-copy';
@@ -38,7 +41,12 @@ export default async function Page({ params }: { params: Params }) {
     if (!menu.has(key)) menu.set(key, row);
   }
   const rows = [...menu.values()].sort((a, b) => a.minutes - b.minutes || a.total - b.total);
-  const name = l === 'ja' ? 'リラクゼーション' : l === 'en' ? 'Relaxation sessions' : '舒缓放松';
+  const name =
+    l === 'ja'
+      ? '出張リラクゼーションとは'
+      : l === 'en'
+        ? 'In-room relaxation in Tokyo'
+        : '什么是上门放松';
   return (
     <main id="main" className="wrap page-section landing-page">
       <PageBreadcrumb
@@ -70,6 +78,22 @@ export default async function Page({ params }: { params: Params }) {
         </section>
       )}
       <BookingSteps locale={l} />
+      <section className="landing-questions" aria-labelledby="landing-questions-title">
+        <h2 id="landing-questions-title">{lt(l, 'questions')}</h2>
+        {visitQuestions.map(({ question, answer, guide }) => (
+          <div key={question.en}>
+            <h3>{question[l]}</h3>
+            <p>
+              {answer[l]}{' '}
+              {guide && (
+                <Link className="underlined" href={`/${l}/guides/${guide}`}>
+                  {lt(l, 'readMore')}
+                </Link>
+              )}
+            </p>
+          </div>
+        ))}
+      </section>
       <h2>{lt(l, 'therapists')}</h2>
       <div className="therapist-grid">
         {catalog.listings.map((listing) => (
@@ -83,6 +107,7 @@ export default async function Page({ params }: { params: Params }) {
           />
         ))}
       </div>
+      <GuideLinks locale={l} />
       <AreaLinks locale={l} areas={coveredAreas(catalog)} aboutService={false} />
     </main>
   );

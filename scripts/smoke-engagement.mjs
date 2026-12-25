@@ -150,6 +150,11 @@ for (const [locale, lang] of [
     'guides/choose-your-visit',
     'guides/nomination-and-shop-assignment',
     'guides/a-considered-first-visit',
+    'guides/visit-fees-explained',
+    'guides/booking-to-your-hotel',
+    'guides/relaxation-and-seitai',
+    'services/relaxation',
+    'areas/tokyo/chuo',
   ]) {
     const r = await fetch(`${origin}/${locale}/${path}`),
       html = await r.text();

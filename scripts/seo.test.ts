@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import type { Listing } from '@hogulink/contracts';
 import type { PublicStore } from '../hogulink-web/src/lib/api.js';
-import { locales } from '../hogulink-web/src/lib/i18n.js';
+import { areas, locales } from '../hogulink-web/src/lib/i18n.js';
+import { discoveryArticles } from '../hogulink-web/src/lib/discovery-content.js';
+import { areaPlaces } from '../hogulink-web/src/lib/landing-i18n.js';
+import { visitQuestions } from '../hogulink-web/src/lib/visit-questions.js';
 import {
   indexingOpen,
   pageMetadata,
@@ -17,6 +21,7 @@ import {
   urlsetXml,
 } from '../hogulink-web/src/lib/sitemap-model.js';
 import {
+  articleData,
   breadcrumbData,
   scriptJson,
   shopData,
@@ -113,8 +118,11 @@ test('every public page has its own title and a usable description in each langu
       ...names.map((name) => pageCopy(l, name)),
       therapistCopy(l, listing, store, prices),
       shopCopy(l, store, ['ja'], prices),
-      areaCopy(l, 'shinjuku', { therapists: 1, shops: 1 }, prices),
-      areaCopy(l, 'shibuya', { therapists: 3, shops: 2 }, prices),
+      ...Object.keys(areas).map((area) => areaCopy(l, area, { therapists: 3, shops: 2 }, prices)),
+      ...discoveryArticles.map((a) => ({
+        title: a.title[l],
+        description: `${a.summary[l]} ${a.sections[0].text[l]}`,
+      })),
     ];
     assert.equal(new Set(copies.map((c) => c.title)).size, copies.length);
     assert.equal(new Set(copies.map((c) => c.description)).size, copies.length);
@@ -125,6 +133,39 @@ test('every public page has its own title and a usable description in each langu
       assert.doesNotMatch(`${c.title}${c.description}`, /マッサージ|massage|按摩|推拿|治る|cure/i);
     }
   }
+});
+test('area pages name the neighbourhoods visitors search for, each in one ward only', () => {
+  for (const l of locales) {
+    const all = Object.keys(areas).flatMap((area) => {
+      const places = areaPlaces(l, area);
+      assert.ok(places.length >= 3, area);
+      const { title, description } = areaCopy(l, area, { therapists: 1, shops: 1 }, prices);
+      assert.ok(title.includes(places[0]) && description.includes(places[0]), title);
+      return places;
+    });
+    assert.equal(new Set(all).size, all.length);
+  }
+});
+test('guides carry real dates and artwork, and every answer links to an existing guide', () => {
+  const slugs = new Set(discoveryArticles.map((a) => a.slug));
+  for (const a of discoveryArticles) {
+    assert.match(a.publishedOn, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(a.publishedOn <= a.updatedOn, a.slug);
+    assert.ok(
+      a.images.every((src) => existsSync(`hogulink-web/public${src}`)),
+      a.slug,
+    );
+  }
+  for (const q of visitQuestions) {
+    if (q.guide) assert.ok(slugs.has(q.guide), q.guide);
+    for (const l of locales) assert.ok(q.question[l] && q.answer[l]);
+  }
+  const dates = { published: '2026-10-19', modified: '2026-12-25' };
+  const data = articleData('ja', '/guides/x', 'T', 'D', dates);
+  assert.equal(data.datePublished, '2026-10-19');
+  assert.equal(data.dateModified, '2026-12-25');
+  const xml = urlsetXml(['/guides/choose-your-visit', '/shops'], 'https://hogulink.example');
+  assert.equal(xml.match(/<lastmod>2026-12-25<\/lastmod>/g)?.length, 3);
 });
 test('descriptions quote the lowest price and never the operator’s legal name', () => {
   assert.match(therapistCopy('en', listing, store, prices).description, /¥8,700 for 60 minutes/);

@@ -5,6 +5,7 @@ import { serverClockNow } from '../hogulink-web/src/lib/server-clock';
 import {
   staffCanMessage,
   staffTravelReady,
+  extensionToAnswer,
   staffAttentionKeys,
   staffNewAttention,
   staffPerformance,
@@ -100,6 +101,19 @@ test('alerts ignore ordinary updates, notify new offers and notify the urgent th
   );
   assert.equal(staffAttentionKeys([{ ...b, replacementConsent: 'PENDING' }], now).size, 0);
   assert.equal(staffAttentionKeys([{ ...b, status: 'CANCELLED' }], now).size, 0);
+});
+test('a customer asking for more time alerts the therapist once per request, until answered', () => {
+  const request = (status: string) => ({ id: 'x', minutes: 30, fee: 3000, status }) as never;
+  const b = task({ status: 'IN_SERVICE' });
+  const quiet = staffAttentionKeys([b], now);
+  const asked = { ...b, extensions: [request('PENDING')] };
+  assert.equal(staffNewAttention(quiet, staffAttentionKeys([asked], now)), 1);
+  assert.equal(
+    staffNewAttention(staffAttentionKeys([asked], now), staffAttentionKeys([asked], now + 60000)),
+    0,
+  );
+  assert.equal(extensionToAnswer([b, asked])?.id, b.id);
+  assert.equal(extensionToAnswer([{ ...b, extensions: [request('DECLINED')] }]), undefined);
 });
 test('monthly work uses JST appointment dates and completed services, never quote totals as wages', () => {
   const b = task({ status: 'COMPLETED' });

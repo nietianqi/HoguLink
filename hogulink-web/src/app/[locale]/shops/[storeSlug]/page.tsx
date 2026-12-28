@@ -21,6 +21,7 @@ import {
   languageNames,
   surchargeNote,
   areaTravelNote,
+  extensionNote,
 } from '@/lib/i18n';
 import { vt, policyText } from '@/lib/visit-i18n';
 import { sv } from '@/lib/service-mode-i18n';
@@ -59,15 +60,12 @@ export async function generateMetadata({
     l = asLocale(p.locale),
     { catalog, store } = await shopData(p.storeSlug);
   const team = catalog.listings.filter((x) => x.storeId === store.id);
+  const prices = providerModePrices(store, catalog.offerings, team, undefined, true);
   return seo(
     l,
     '/shops/' + p.storeSlug,
-    shopCopy(
-      l,
-      store,
-      [...new Set(team.flatMap((x) => x.languages))],
-      providerModePrices(store, catalog.offerings, team, undefined, true),
-    ),
+    shopCopy(l, store, [...new Set(team.flatMap((x) => x.languages))], prices),
+    prices.length > 0,
   );
 }
 export default async function Page({
@@ -113,7 +111,8 @@ export default async function Page({
   const languages = [...new Set(team.flatMap((x) => x.languages))],
     hours = s.bookingRules?.businessHours ?? DEFAULT_BUSINESS_HOURS;
 
-  const home = s.homeVisitsEnabled !== false,
+  const modes = providerModePrices(s, catalog.offerings, team).map((p) => p.mode);
+  const home = modes.includes('HOME_VISIT'),
     venue = s.venue,
     booking = context.members[0];
   const policy = s.bookingRules?.cancellationPolicy ?? catalog.bookingRules?.cancellationPolicy;
@@ -130,6 +129,7 @@ export default async function Page({
               total: v.freeTotal,
             })),
           ),
+          modes,
         )}
       />
       <JsonLd
@@ -384,12 +384,7 @@ export default async function Page({
           <ShopGallery locale={l} name={s.name[l]} photos={profile?.photos ?? []} />
         </section>
         <div className="storefront-section storefront-guidance">
-          <VisitNotes
-            locale={l}
-            store={s}
-            rules={catalog.bookingRules}
-            linkAreas={team.length > 0}
-          />
+          <VisitNotes locale={l} store={s} modes={modes} />
           {venue && <VenueInfo locale={l} venue={venue} />}
           <details className="storefront-policy">
             <summary>{sf(l, 'policy')}</summary>
@@ -402,6 +397,9 @@ export default async function Page({
                 )}
                 {s.bookingRules?.areaTransportFees && (
                   <p>{areaTravelNote(l, s.bookingRules.areaTransportFees, s.areas)}</p>
+                )}
+                {!!s.bookingRules?.extensionRate && (
+                  <p>{extensionNote(l, s.bookingRules.extensionRate)}</p>
                 )}
               </>
             )}
@@ -439,12 +437,14 @@ export default async function Page({
                 <dt>{t(l, 'support')}</dt>
                 <dd>{s.contact}</dd>
               </div>
-              <div>
-                <dt>{t(l, 'coverage')}</dt>
-                <dd>
-                  <ServedAreas locale={l} areas={s.areas} linked={home && team.length > 0} />
-                </dd>
-              </div>
+              {(home || (modes.includes('IN_STORE') && venue)) && (
+                <div>
+                  <dt>{t(l, 'coverage')}</dt>
+                  <dd>
+                    <ServedAreas locale={l} areas={home ? s.areas : [venue!.area]} linked={home} />
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>{t(l, 'payment')}</dt>
                 <dd>{t(l, 'payExplain')}</dd>

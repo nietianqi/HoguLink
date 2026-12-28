@@ -22,6 +22,7 @@ import { canAdmin, type Locale } from '@hogulink/contracts';
 import { adminTabs, adminTabAllowed, at, type AdminTab } from '@/lib/admin-i18n';
 import { ot } from '@/lib/admin-operations-i18n';
 import { locales, localeMap } from '@/lib/i18n';
+import { switchLocale } from '@/lib/locale-model';
 import { useSession } from './booking-form';
 
 type Active = AdminTab | 'support' | 'quality' | 'content';
@@ -111,11 +112,7 @@ export function AdminNavigation({
             {ot(l, 'language')}
             <select
               value={l}
-              onChange={(e) =>
-                window.location.assign(
-                  `${path.replace(/^\/(ja|en|zh-cn)(?=\/|$)/, `/${e.target.value}`)}${query.size ? `?${query.toString()}` : ''}`,
-                )
-              }
+              onChange={(e) => switchLocale(path, e.target.value as Locale, query.toString())}
             >
               {locales.map((value) => (
                 <option key={value} value={value}>
@@ -136,11 +133,7 @@ export function AdminNavigation({
           <span className="sr-only">{ot(l, 'language')}</span>
           <select
             value={l}
-            onChange={(e) =>
-              window.location.assign(
-                `${path.replace(/^\/(ja|en|zh-cn)(?=\/|$)/, `/${e.target.value}`)}${query.size ? `?${query.toString()}` : ''}`,
-              )
-            }
+            onChange={(e) => switchLocale(path, e.target.value as Locale, query.toString())}
           >
             {locales.map((value) => (
               <option key={value} value={value}>

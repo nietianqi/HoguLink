@@ -17,12 +17,19 @@ export function staffTravelReady(b: Booking, now: number) {
   return opensAt === undefined || now >= opensAt;
 }
 /** Attention keys change once when a new offer arrives or its response becomes urgent. */
+/** The visit whose customer is waiting for an answer about more time. */
+export const extensionToAnswer = (bookings: Booking[]) =>
+  bookings.find(
+    (b) => b.status === 'IN_SERVICE' && b.extensions?.some((x) => x.status === 'PENDING'),
+  );
 export function staffAttentionKeys(bookings: Booking[], now: number) {
-  return new Set(
-    bookings
+  const asked = extensionToAnswer(bookings);
+  return new Set([
+    ...bookings
       .filter(canRespond)
       .map((b) => `${b.id}:${b.deadline}:${b.deadline - now <= 5 * 60000 ? 'due' : 'offer'}`),
-  );
+    ...(asked ? [`${asked.id}:extension:${asked.extensions!.length}`] : []),
+  ]);
 }
 export function staffNewAttention(previous: Set<string> | null, current: Set<string>) {
   return previous ? [...current].filter((key) => !previous.has(key)).length : 0;

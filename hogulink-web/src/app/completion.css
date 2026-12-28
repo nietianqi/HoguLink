@@ -204,6 +204,46 @@
   font: inherit;
   line-height: 1.8;
 }
+.extension-end {
+  margin: 14px 0;
+  font-size: 13px;
+}
+.extension-end strong {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.extension-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.extension-options button {
+  display: grid;
+  gap: 4px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--hl-line-strong);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.extension-options button strong {
+  font-size: 16px;
+}
+.extension-options button span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.extension-options button:hover:not(:disabled) {
+  border-color: var(--green);
+}
+.extension-options button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 @media (max-width: 640px) {
   .completion-panel {
     padding: 18px 16px;

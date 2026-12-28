@@ -65,6 +65,15 @@ test('unified therapist browsing shows one person with separate mode prices and 
     const combined = await mobileTherapists(e, { fulfillmentMode: 'ALL', duration: '60' });
     const person = combined.items.find((i) => i.listing.id === 'listing-aoi')!;
     assert.equal(combined.items.filter((i) => i.listing.id === 'listing-aoi').length, 1);
+    const outside = await mobileTherapists(e, {
+      fulfillmentMode: 'ALL',
+      area: 'taito',
+      duration: '60',
+    });
+    assert.deepEqual(
+      outside.items.find((i) => i.listing.id === 'listing-aoi')!.modePrices?.map((p) => p.mode),
+      ['HOME_VISIT'],
+    );
     assert.deepEqual(
       person.modePrices?.map((p) => [p.mode, p.total]),
       [

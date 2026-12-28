@@ -1,4 +1,4 @@
-import type { Locale } from '@hogulink/contracts';
+import { isServiceDuration, type Locale } from '@hogulink/contracts';
 import { directoryQuery } from './therapist-directory-model';
 
 export const browseKinds = ['services', 'therapists', 'shops'] as const;
@@ -52,9 +52,7 @@ export function serviceDirectoryQuery(raw: Record<string, unknown>): Record<stri
   return {
     ...browsePreferences(raw),
     mode: raw.fulfillmentMode !== 'IN_STORE' && raw.mode === 'INSTANT' ? 'INSTANT' : 'SCHEDULED',
-    ...(typeof raw.duration === 'string' && ['60', '90', '120'].includes(raw.duration)
-      ? { duration: raw.duration }
-      : {}),
+    ...(isServiceDuration(raw.duration) ? { duration: raw.duration } : {}),
     ...(search(raw.search) ? { search: search(raw.search) } : {}),
     ...(raw.sort === 'price' ? { sort: 'price' } : {}),
     ...(raw.promo === '1' ? { promo: '1' } : {}),

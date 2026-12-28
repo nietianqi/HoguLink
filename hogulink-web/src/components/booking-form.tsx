@@ -43,6 +43,7 @@ import {
   languageNames,
   surchargeNote,
   areaTravelNote,
+  extensionNote,
 } from '@/lib/i18n';
 import { vt, acceptanceHelp, policyText } from '@/lib/visit-i18n';
 import {
@@ -1028,6 +1029,11 @@ export function BookingForm(props: PlannerProps) {
           {v.store.bookingRules?.areaTransportFees ? (
             <p className="summary-estimate">
               {areaTravelNote(l, v.store.bookingRules.areaTransportFees, v.store.areas)}
+            </p>
+          ) : null}
+          {v.store.bookingRules?.extensionRate ? (
+            <p className="summary-estimate">
+              {extensionNote(l, v.store.bookingRules.extensionRate)}
             </p>
           ) : null}
           <p className="summary-estimate">{vt(l, 'estimate')}</p>

@@ -2,17 +2,20 @@ import { cache } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
-import { travelFeeFor } from '@hogulink/contracts';
+import { VisitMenu } from '@/components/visit-menu';
+import { JsonLd } from '@/components/json-ld';
+import { therapistListData } from '@/lib/structured-data';
+import { visitLanding } from '@/lib/visit-landing';
 import { TherapistCard } from '@/components/catalog';
 import { AreaLinks } from '@/components/area-links';
 import { GuideLinks } from '@/components/guide-links';
 import { PageBreadcrumb } from '@/components/page-breadcrumb';
 import { BookingSteps } from '@/components/booking-steps';
 import { serverApi, type Catalog } from '@/lib/api';
-import { asLocale, t, areas, areaName, languageNames, money } from '@/lib/i18n';
+import { asLocale, areas, areaName, languageNames, money } from '@/lib/i18n';
 import { bf } from '@/lib/booking-browse-i18n';
 import { areaPlaces, lt } from '@/lib/landing-i18n';
-import { serviceChoices, choiceModePrices } from '@/lib/consumer-model';
+import { choiceModePrices } from '@/lib/consumer-model';
 import { coveredAreas } from '@/lib/sitemap-model';
 import { areaCopy } from '@/lib/seo-copy';
 import { seo } from '@/lib/seo';
@@ -21,11 +24,17 @@ type Params = Promise<{ locale: string; prefecture: string; city: string }>;
 /** Only areas with real coverage exist; anything else is a 404, never an empty page. */
 const areaData = cache(async (prefecture: string, city: string) => {
   if (prefecture !== 'tokyo' || !Object.hasOwn(areas, city)) notFound();
-  const catalog = await serverApi<Catalog>(`public/staff-listings?area=${city}`);
-  if (!catalog.listings.length) notFound();
-  const stores = catalog.stores.filter((s) => catalog.listings.some((x) => x.storeId === s.id));
-  const choices = serviceChoices(catalog, { area: city });
-  return { catalog, stores, choices, prices: choiceModePrices(choices) };
+  const all = await serverApi<Catalog>('public/staff-listings?fulfillmentMode=HOME_VISIT');
+  const catalog = visitLanding(all, city);
+  if (!catalog.choices.length) notFound();
+  return {
+    catalog,
+    stores: catalog.stores,
+    choices: catalog.choices,
+    prices: choiceModePrices(catalog.choices),
+    demo: all.demo,
+    otherAreas: coveredAreas(all).filter((area) => area !== city),
+  };
 });
 export async function generateMetadata({ params }: { params: Params }) {
   const p = await params;
@@ -40,8 +49,10 @@ export async function generateMetadata({ params }: { params: Params }) {
 export default async function Page({ params }: { params: Params }) {
   const p = await params;
   const l = asLocale(p.locale);
-  const { catalog, stores, choices, prices } = await areaData(p.prefecture, p.city);
-  const all = await serverApi<Catalog>('public/staff-listings?fulfillmentMode=ALL');
+  const { catalog, stores, choices, prices, demo, otherAreas } = await areaData(
+    p.prefecture,
+    p.city,
+  );
   const place = areaName(l, p.city);
   const copy = areaCopy(
     l,
@@ -49,21 +60,13 @@ export default async function Page({ params }: { params: Params }) {
     { therapists: catalog.listings.length, shops: stores.length },
     prices,
   );
-  const fees = choices.map((c) => travelFeeFor(c.offering, c.store.bookingRules, p.city));
+  const fees = choices.map((c) => c.transportFee);
   const [low, high] = [Math.min(...fees), Math.max(...fees)];
   const facts = [
-    ...(prices[0]
-      ? [
-          {
-            term: lt(l, 'fromPrice'),
-            value: `${money(l, prices[0].total)} / ${prices[0].durationMinutes} ${t(l, 'minutes')}`,
-          },
-          {
-            term: lt(l, 'travelFee'),
-            value: low === high ? money(l, low) : `${money(l, low)} – ${money(l, high)}`,
-          },
-        ]
-      : []),
+    {
+      term: lt(l, 'travelFee'),
+      value: low === high ? money(l, low) : `${money(l, low)} – ${money(l, high)}`,
+    },
     { term: lt(l, 'neighbourhoods'), value: areaPlaces(l, p.city).join(' · ') },
     { term: lt(l, 'provider'), value: String(stores.length) },
     {
@@ -95,12 +98,15 @@ export default async function Page({ params }: { params: Params }) {
           </div>
         ))}
       </dl>
+      <VisitMenu locale={l} choices={choices} area={p.city} />
       <h2>{lt(l, 'therapistsIn', place)}</h2>
+      <JsonLd data={therapistListData(l, catalog.listings)} />
       <div className="therapist-grid">
         {catalog.listings.map((listing) => (
           <TherapistCard
             key={listing.id}
-            demo={catalog.demo}
+            demo={demo}
+            offering={catalog.cheapest.get(listing.id)!.offering}
             listing={listing}
             store={stores.find((x) => x.id === listing.storeId)!}
             offerings={catalog.offerings}
@@ -113,7 +119,7 @@ export default async function Page({ params }: { params: Params }) {
       <ul className="landing-shops">
         {stores.map((store) => (
           <li key={store.id}>
-            <Link href={`/${l}/shops/${store.slug}`}>
+            <Link href={`/${l}/shops/${store.slug}?area=${p.city}&fulfillmentMode=HOME_VISIT`}>
               {store.name[l]}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
@@ -122,11 +128,7 @@ export default async function Page({ params }: { params: Params }) {
       </ul>
       <BookingSteps locale={l} />
       <GuideLinks locale={l} />
-      <AreaLinks
-        locale={l}
-        areas={coveredAreas(all).filter((area) => area !== p.city)}
-        title={lt(l, 'otherAreas')}
-      />
+      <AreaLinks locale={l} areas={otherAreas} title={lt(l, 'otherAreas')} />
     </main>
   );
 }

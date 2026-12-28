@@ -2,7 +2,7 @@
 import { h5ServiceImage } from '@/lib/h5-media';
 import { sv } from '@/lib/service-mode-i18n';
 import { ModePrices, ServiceModePicker } from './service-mode';
-import { choiceModePrices } from '@/lib/consumer-model';
+import { choiceBreakdown, choiceModePrices, menuDurations } from '@/lib/consumer-model';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,7 +26,16 @@ import {
 import { ht } from '@/lib/h5-i18n';
 import type { Locale } from '@hogulink/contracts';
 import { api, type Catalog } from '@/lib/api';
-import { areaName, areas, dateTime, languageNames, money, t } from '@/lib/i18n';
+import {
+  areaName,
+  areas,
+  dateTime,
+  extensionNote,
+  languageNames,
+  money,
+  surchargeNote,
+  t,
+} from '@/lib/i18n';
 import { ut } from '@/lib/consumer-i18n';
 import { xt } from '@/lib/discovery-i18n';
 
@@ -134,7 +143,7 @@ export function ServiceCatalog({
   catalog: Catalog;
   q: Record<string, string>;
 }) {
-  const duration = [60, 90, 120].includes(Number(q.duration)) ? Number(q.duration) : 0,
+  const duration = Number(q.duration) || 0,
     mode = q.mode === 'INSTANT' ? 'INSTANT' : 'SCHEDULED';
   const [selected, setSelected] = useState<Choice>(),
     [members, setMembers] = useState<Choice['members']>([]),
@@ -394,7 +403,7 @@ export function ServiceCatalog({
         <Link href={href({ duration: '' })} aria-current={!duration ? 'page' : undefined}>
           {t(l, 'all')}
         </Link>
-        {[60, 90, 120].map((n) => (
+        {menuDurations(catalog, duration).map((n) => (
           <Link
             key={n}
             href={href({ duration: String(n) })}
@@ -528,6 +537,20 @@ export function ServiceCatalog({
             ) : (
               selectedVariant && (
                 <>
+                  {members[0] && (
+                    <details className="menu-costs">
+                      <summary>
+                        {ht(l, 'feeDetails')} · {bf(l, 'nominated')}
+                      </summary>
+                      <PriceLines locale={l} quote={choiceBreakdown(selectedVariant)} />
+                      {!!selectedVariant.store.bookingRules?.timeSurcharges?.length && (
+                        <p>{surchargeNote(l, selectedVariant.store.bookingRules.timeSurcharges)}</p>
+                      )}
+                      {!!selectedVariant.store.bookingRules?.extensionRate && (
+                        <p>{extensionNote(l, selectedVariant.store.bookingRules.extensionRate)}</p>
+                      )}
+                    </details>
+                  )}
                   {members[0] && (
                     <Link className="consumer-assign" href={booking(members[0], true)}>
                       <Store size={19} />

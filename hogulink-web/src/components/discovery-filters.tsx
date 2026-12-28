@@ -16,12 +16,14 @@ export function DiscoveryFilters({
   q,
   mode,
   duration,
+  durations,
   standalone = false,
 }: {
   locale: Locale;
   q: Record<string, string>;
   mode: string;
   duration: number;
+  durations: number[];
   standalone?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -127,7 +129,7 @@ export function DiscoveryFilters({
       <label className="field">
         {dt(l, 'duration')}
         <select name="duration" defaultValue={duration} aria-label={dt(l, 'duration')}>
-          {[60, 90, 120].map((n) => (
+          {durations.map((n) => (
             <option value={n} key={n}>
               {n} {t(l, 'minutes')}
             </option>
@@ -203,7 +205,7 @@ export function DiscoveryFilters({
     <>
       <div className="mobile-discovery-tools" aria-busy={pending}>
         <div className="mobile-duration-tabs" aria-label={dt(l, 'duration')}>
-          {[60, 90, 120].map((n) => (
+          {durations.map((n) => (
             <Link
               key={n}
               aria-current={duration === n ? 'true' : undefined}

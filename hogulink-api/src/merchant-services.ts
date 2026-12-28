@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   listingSupports,
+  serviceMinutes,
   venueAvailable,
   type Actor,
   type Audit,
@@ -19,7 +20,7 @@ const text = z.string().trim().min(2).max(80);
 const proposalInput = z
   .object({
     name: z.object({ ja: text, en: text, 'zh-cn': text }).strict(),
-    durationMinutes: z.number().int().min(30).max(240).multipleOf(15),
+    durationMinutes: serviceMinutes,
     fulfillmentMode: z.enum(['HOME_VISIT', 'IN_STORE']),
     price: z.number().int().min(1000).max(200000),
     transportFee: z.number().int().min(0).max(20000),

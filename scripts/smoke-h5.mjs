@@ -93,7 +93,11 @@ await request(
   undefined,
   400,
 );
-await request('public/h5/therapists?duration=45', undefined, 422);
+await request('public/h5/therapists?duration=46', undefined, 422);
+check(
+  (await request('public/h5/therapists?duration=45')).total === 0,
+  'valid length with no published menu has no results',
+);
 await request('public/h5/therapists?area=unknown', undefined, 422);
 await request('public/h5/therapists?travel=unknown', undefined, 422);
 const freeTravel = await request(

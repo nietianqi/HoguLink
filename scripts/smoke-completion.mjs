@@ -243,6 +243,46 @@ check(
   expired.status === 'COMPLETED',
   'Renewed and reviewed visit can complete with customer confirmation',
 );
+// Adding time: the shop prices it, the customer agrees, the therapist answers, one charge follows.
+const priced = await fetch(`${base}/v1/merchant/booking-rules`, {
+  method: 'PUT',
+  headers: { Origin: origin, Cookie: m, 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    version: 0,
+    nominationFee: 500,
+    templateId: 'FLEXIBLE_2H',
+    extensionRate: 3600,
+  }),
+});
+check(priced.status === 200, 'The shop offers extra time at its own price');
+const extend = (actor, b, body, status = 200) =>
+  call(actor, `bookings/${b.id}/extension`, { version: b.version, ...body }, status);
+let longer = await start(await book());
+const before = longer.quote;
+for (const cookie of [otherStaff, otherShop])
+  await call(cookie, `bookings/${longer.id}/extension`, undefined, 404);
+const offered = await call(c, `bookings/${longer.id}/extension`);
+check(
+  offered.options.map((x) => `${x.minutes}:${x.fee}:${x.available}`).join() ===
+    '30:3600:true,60:7200:true',
+  'Lengths and amounts are shown before asking',
+);
+const ask = { action: 'REQUEST', minutes: 30, expectedFee: 3600 };
+await extend(s, longer, ask, 403);
+await extend(c, longer, { ...ask, expectedFee: 100 }, 409);
+longer = await extend(c, longer, ask);
+check(longer.quote.total === before.total, 'Asking alone adds nothing');
+await extend(c, longer, { action: 'ACCEPT' }, 403);
+longer = await extend(s, longer, { action: 'ACCEPT' });
+check(
+  longer.quote.total === before.total + 3600 && longer.quote.endAt === before.endAt + 30 * 60000,
+  'Acceptance changes the amount and end time together',
+);
+await extend(s, longer, { action: 'ACCEPT' }, 409);
+longer = await request(longer);
+longer = await call(c, `bookings/${longer.id}`);
+longer = await action(c, longer, 'CONFIRM', { expectedAmount: before.total + 3600 });
+check(longer.capturedAmount === before.total + 3600, 'Added time is captured once with the order');
 console.log(
-  `Completion HTTP smoke passed: ${checks} checks. Timing, consent, disputes, 72-hour acceptance, timeout, reauthorization and single capture verified in memory.`,
+  `Completion HTTP smoke passed: ${checks} checks. Timing, consent, disputes, 72-hour acceptance, timeout, reauthorization, added time and single capture verified in memory.`,
 );

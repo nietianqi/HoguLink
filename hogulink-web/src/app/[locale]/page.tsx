@@ -1,4 +1,5 @@
 import { sv } from '@/lib/service-mode-i18n';
+import { isServiceDuration } from '@hogulink/contracts';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { Clock3, CalendarDays, Search, MapPin, Languages } from 'lucide-react';
@@ -9,7 +10,7 @@ import {
   type ShopStatsMap,
 } from '@/lib/shop-stats';
 import { shopCards } from '@/lib/shop-model';
-import { featuredTherapists, serviceChoices } from '@/lib/consumer-model';
+import { featuredTherapists, menuDurations, serviceChoices } from '@/lib/consumer-model';
 import { serverApi, type Catalog } from '@/lib/api';
 import { asLocale, t, areas, areaName } from '@/lib/i18n';
 import { seo } from '@/lib/seo';
@@ -51,7 +52,7 @@ export default async function Home({
     q.filters === 'advanced'
   )
     redirect(`/${l}/therapists?${new URLSearchParams({ ...q, filters: 'advanced' })}`);
-  const duration = [60, 90, 120].includes(Number(q.duration)) ? Number(q.duration) : 60;
+  const duration = isServiceDuration(q.duration) ? Number(q.duration) : 60;
   const mode =
     q.fulfillmentMode === 'IN_STORE' ? 'SCHEDULED' : q.mode === 'INSTANT' ? 'INSTANT' : 'SCHEDULED';
   const serviceMode =
@@ -91,7 +92,12 @@ export default async function Home({
     <main id="main" className="market-page">
       <JsonLd data={platformData(l)} />
       <H5Home locale={l} catalog={catalog} q={q} shopStats={shopStats} />
-      <DesktopHomeHero locale={l} q={q} />
+      <DesktopHomeHero
+        locale={l}
+        q={q}
+        duration={duration}
+        durations={menuDurations(catalog, duration)}
+      />
       <section className="hero wrap">
         <div className="hero-copy">
           <span className="eyebrow">

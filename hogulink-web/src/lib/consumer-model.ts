@@ -2,8 +2,7 @@ import {
   effectiveServicePrice,
   travelFeeFor,
   fulfillmentMode,
-  listingSupports,
-  venueAvailable,
+  publicMenuSupply,
   type Locale,
 } from '@hogulink/contracts';
 import { nominationFeeFor, type Catalog } from './api';
@@ -59,65 +58,55 @@ export function serviceChoices(
   } = {},
   now = Date.now(),
 ) {
-  const query = (filters.search ?? '').trim().toLocaleLowerCase();
-  const result = catalog.offerings.flatMap((offering) => {
-    const original = catalog.stores.find((s) => s.id === offering.storeId);
-    const mode = fulfillmentMode(offering);
-    const store = original && storeForMode(original, mode);
-    if (
-      !store?.active ||
-      !store.approved ||
-      !offering.approved ||
-      (filters.fulfillmentMode !== 'ALL' &&
-        mode !== (filters.fulfillmentMode === 'IN_STORE' ? 'IN_STORE' : 'HOME_VISIT')) ||
-      (mode === 'IN_STORE' ? !venueAvailable(store) : store.homeVisitsEnabled === false) ||
-      offering.active === false ||
-      offering.regulatoryCategory !== 'RELAXATION' ||
-      (filters.duration && offering.durationMinutes !== filters.duration) ||
-      (filters.area && !store.areas.includes(filters.area)) ||
-      (filters.mode === 'INSTANT' && (mode === 'IN_STORE' || store.acceptanceMode === 'MANUAL')) ||
-      (filters.promotions && !effectiveServicePrice(offering, now).promotion)
-    )
-      return [];
-    const members = catalog.listings.filter(
-      (l) =>
-        l.storeId === store.id &&
-        l.membershipActive &&
-        l.identityVerified &&
-        l.portraitConsent &&
-        l.publicationStatus === 'PUBLISHED_INDEXABLE' &&
-        l.offeringIds.includes(offering.id) &&
-        listingSupports(l, fulfillmentMode(offering)) &&
-        (!filters.language || l.languages.includes(filters.language)) &&
-        (filters.mode !== 'INSTANT' || l.onDuty),
-    );
-    if (
-      !members.length ||
-      (query &&
-        !`${Object.values(offering.name).join(' ')} ${Object.values(store.name).join(' ')}`
-          .toLocaleLowerCase()
-          .includes(query))
-    )
-      return [];
-    const transportFee = travelFeeFor(offering, store.bookingRules, filters.area);
-    const priced = effectiveServicePrice(offering, now);
-    const nomination = nominationFeeFor(store, catalog.bookingRules);
-    return [
-      {
-        offering,
-        store,
-        members,
-        transportFee,
-        total: priced.price + transportFee + nomination,
-        freeTotal: priced.price + transportFee,
-        compareTotal:
-          priced.comparePrice === undefined
-            ? undefined
-            : priced.comparePrice + transportFee + nomination,
-        promotionEndsAt: priced.promotion?.endsAt,
-      },
-    ];
-  });
+  const query = (filters.search ?? '').normalize('NFKC').trim().toLocaleLowerCase();
+  const result = publicMenuSupply(catalog).flatMap(
+    ({ offering, store: original, mode, members: team }) => {
+      const store = storeForMode(original, mode);
+      if (
+        (filters.fulfillmentMode !== 'ALL' &&
+          mode !== (filters.fulfillmentMode === 'IN_STORE' ? 'IN_STORE' : 'HOME_VISIT')) ||
+        (filters.duration && offering.durationMinutes !== filters.duration) ||
+        (filters.area && !store.areas.includes(filters.area)) ||
+        (filters.mode === 'INSTANT' &&
+          (mode === 'IN_STORE' || store.acceptanceMode === 'MANUAL')) ||
+        (filters.promotions && !effectiveServicePrice(offering, now).promotion)
+      )
+        return [];
+      const members = team.filter(
+        (l) =>
+          (!filters.language || l.languages.includes(filters.language)) &&
+          (filters.mode !== 'INSTANT' || l.onDuty),
+      );
+      if (
+        !members.length ||
+        (query &&
+          !`${Object.values(offering.name).join(' ')} ${Object.values(store.name).join(' ')}`
+            .normalize('NFKC')
+            .toLocaleLowerCase()
+            .includes(query))
+      )
+        return [];
+      const transportFee =
+        mode === 'IN_STORE' ? 0 : travelFeeFor(offering, store.bookingRules, filters.area);
+      const priced = effectiveServicePrice(offering, now);
+      const nomination = nominationFeeFor(store, catalog.bookingRules);
+      return [
+        {
+          offering,
+          store,
+          members,
+          transportFee,
+          total: priced.price + transportFee + nomination,
+          freeTotal: priced.price + transportFee,
+          compareTotal:
+            priced.comparePrice === undefined
+              ? undefined
+              : priced.comparePrice + transportFee + nomination,
+          promotionEndsAt: priced.promotion?.endsAt,
+        },
+      ];
+    },
+  );
   return result.sort((a, b) =>
     filters.sort === 'price'
       ? a.total - b.total || a.offering.id.localeCompare(b.offering.id)
@@ -128,6 +117,26 @@ export function serviceChoices(
 }
 
 type Choice = ReturnType<typeof serviceChoices>[number];
+/** Project the reference total without recalculating a promotion after the sheet opened. */
+export function choiceBreakdown(choice: Choice) {
+  return {
+    serviceFee: choice.freeTotal - choice.transportFee,
+    nominationFee: choice.total - choice.freeTotal,
+    transportFee: choice.transportFee,
+    total: choice.total,
+  };
+}
+
+export function menuDurations(catalog: Catalog, current = 0) {
+  return durationOptions(
+    publicMenuSupply(catalog).map(({ offering }) => offering.durationMinutes),
+    current,
+  );
+}
+
+export function durationOptions(minutes: number[], current = 0) {
+  return [...new Set([...minutes, ...(current ? [current] : [])])].sort((a, b) => a - b);
+}
 export type ModePrice = { mode: 'HOME_VISIT' | 'IN_STORE'; total: number; durationMinutes: number };
 export function providerModePrices(
   store: Catalog['stores'][number],
@@ -137,30 +146,12 @@ export function providerModePrices(
   free = false,
   now = Date.now(),
 ): ModePrice[] {
-  return (['HOME_VISIT', 'IN_STORE'] as const).flatMap((mode) => {
-    if (mode === 'IN_STORE' ? !venueAvailable(store) : store.homeVisitsEnabled === false) return [];
-    const s = storeForMode(store, mode);
-    const rows = offerings
-      .filter(
-        (o) =>
-          o.storeId === store.id &&
-          o.approved &&
-          o.active !== false &&
-          o.regulatoryCategory === 'RELAXATION' &&
-          fulfillmentMode(o) === mode &&
-          listings.some((l) => listingSupports(l, mode) && l.offeringIds.includes(o.id)),
-      )
-      .map((o) => ({
-        mode,
-        total:
-          effectiveServicePrice(o, now).price +
-          travelFeeFor(o, s.bookingRules, area) +
-          (free ? 0 : (s.bookingRules?.nominationFee ?? 500)),
-        durationMinutes: o.durationMinutes,
-      }))
-      .sort((a, b) => a.total - b.total);
-    return rows[0] ? [rows[0]] : [];
-  });
+  const choices = serviceChoices(
+    { stores: [store], offerings, listings, demo: false },
+    { fulfillmentMode: 'ALL', area },
+    now,
+  );
+  return choiceModePrices(choices, undefined, free);
 }
 export function choiceModePrices(choices: Choice[], listingId?: string, free = false): ModePrice[] {
   return (['HOME_VISIT', 'IN_STORE'] as const).flatMap((mode) => {

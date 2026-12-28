@@ -53,13 +53,25 @@ import { H5ShopCard, H5ShopCover, H5ShopLogo, shopAreaText } from './h5-shops';
 import { shopCards, shopCardHref } from '@/lib/shop-model';
 import type { ShopStatsMap, ListingStatsMap } from '@/lib/shop-stats';
 import { DesktopTherapistPick } from './desktop-therapist-pick';
+import {
+  chooseLanguageLink,
+  followBrowserLanguage,
+  localePath,
+  switchLocale,
+} from '@/lib/locale-model';
 
-export function H5Language({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
+export function H5Language({
+  locale,
+  compact = false,
+  preference,
+}: {
+  locale: Locale;
+  compact?: boolean;
+  preference?: Locale;
+}) {
   const path = usePathname(),
     query = useSearchParams();
   const [open, setOpen] = useState(false);
-  const languageHref = (l: Locale) =>
-    `${path.replace(/^\/(ja|en|zh-cn)(?=\/|$)/, `/${l}`)}${query.size ? `?${query}` : ''}`;
   if (compact)
     return (
       <div className="h5-language h5-language-compact">
@@ -88,9 +100,12 @@ export function H5Language({ locale, compact = false }: { locale: Locale; compac
             {locales.map((l) => (
               <a
                 key={l}
-                href={languageHref(l)}
+                href={localePath(path, l, query.toString())}
                 aria-current={l === locale ? 'page' : undefined}
-                onClick={() => setOpen(false)}
+                onClick={(event) => {
+                  chooseLanguageLink(event.currentTarget, l);
+                  setOpen(false);
+                }}
               >
                 <span lang={localeMap[l].code}>{localeMap[l].label}</span>
                 {l === locale && <Check size={18} />}
@@ -106,9 +121,14 @@ export function H5Language({ locale, compact = false }: { locale: Locale; compac
       <span className="sr-only">{ht(locale, 'language')}</span>
       <select
         aria-label={ht(locale, 'language')}
-        value={locale}
-        onChange={(e) => window.location.assign(languageHref(e.target.value as Locale))}
+        value={preference ?? 'auto'}
+        onChange={(e) =>
+          e.target.value === 'auto'
+            ? followBrowserLanguage()
+            : switchLocale(path, e.target.value as Locale, query.toString())
+        }
       >
+        <option value="auto">{ht(locale, 'autoLanguage')}</option>
         {locales.map((l) => (
           <option key={l} value={l}>
             {localeMap[l].label}

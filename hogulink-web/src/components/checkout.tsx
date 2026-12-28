@@ -25,7 +25,7 @@ import type {
   SavedAddress,
 } from '@hogulink/contracts';
 import { api, ClientError } from '@/lib/api';
-import { t, errorText, dateTime, areaName, languageNames } from '@/lib/i18n';
+import { t, errorText, dateTime, areaName, languageNames, extensionNote } from '@/lib/i18n';
 import { PriceLines } from './catalog';
 import { VisitSteps } from './visit-shared';
 import { vt, policyText, acceptanceHelp } from '@/lib/visit-i18n';
@@ -755,6 +755,9 @@ export function Checkout({ locale: l, holdId }: { locale: Locale; holdId: string
           </dl>
           <PriceLines locale={l} quote={data.quote} />
           <p className="summary-estimate">{vt(l, 'frozenQuote')}</p>
+          {!!data.quote.extensionRate && (
+            <p className="summary-estimate">{extensionNote(l, data.quote.extensionRate)}</p>
+          )}
           <div className="booking-desktop-action">
             {nextAction('button full')}
             <p>{vt(l, 'requestNote')}</p>

@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { Clock3, Search, LayoutGrid, List } from 'lucide-react';
-import { type Locale } from '@hogulink/contracts';
+import { isServiceDuration, type Locale } from '@hogulink/contracts';
 import { serverApi, type Catalog } from '@/lib/api';
-import { serviceChoices } from '@/lib/consumer-model';
+import { menuDurations, serviceChoices } from '@/lib/consumer-model';
 import { japanDay } from '@/lib/desktop-model';
 import { t } from '@/lib/i18n';
 import { dt } from '@/lib/desktop-i18n';
@@ -16,7 +16,7 @@ export async function AdvancedTherapistResults({
   locale: Locale;
   q: Record<string, string>;
 }) {
-  const duration = [60, 90, 120].includes(Number(q.duration)) ? Number(q.duration) : 60;
+  const duration = isServiceDuration(q.duration) ? Number(q.duration) : 60;
   const maxTotal = [10000, 15000, 20000].includes(Number(q.maxTotal)) ? Number(q.maxTotal) : 0;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(q.date ?? '') ? q.date : '';
   const mode =
@@ -96,6 +96,7 @@ export async function AdvancedTherapistResults({
             q={q}
             mode={mode}
             duration={duration}
+            durations={menuDurations(catalog, duration)}
             standalone
           />
           <div className="discovery-results">

@@ -47,6 +47,7 @@ import { NoShowPanel } from './no-show-panel';
 import {
   canProgress,
   canRespond,
+  extensionToAnswer,
   focusTask,
   isOpenTask,
   nextEvent,
@@ -61,6 +62,7 @@ import { ArrivalPanel, SafetyDeskPanel } from './quality-workspace';
 import { OrderCoordination, StaffCooperationInbox } from './order-coordination';
 import { wt } from '@/lib/workday-i18n';
 import { CompletionPanel } from './completion-panel';
+import { ExtensionPanel } from './extension-panel';
 import { PartnerOrderFlow } from './partner-order-flow';
 import { pf } from '@/lib/partner-flow-i18n';
 import { MediaManager } from './media-manager';
@@ -384,6 +386,7 @@ export function StaffWorkspace({ locale: l }: { locale: Locale }) {
       .filter((event) => event.status === 'OPEN')
       .sort((a, b) => b.createdAt - a.createdAt)[0],
     focus = focusTask(bookings),
+    asked = extensionToAnswer(bookings),
     online = !!data?.listing.onDuty && data.dutyExpiresAt > now;
   const upcoming = bookings
     .filter((b) => isOpenTask(b) && b.quote.endAt > now)
@@ -596,6 +599,15 @@ export function StaffWorkspace({ locale: l }: { locale: Locale }) {
               ? so(l, 'prepareVenueHelp')
               : pf(l, 'taskHelp')}
           </p>
+          {/* A request waiting for an answer is shown above every tab instead. */}
+          {asked?.id !== b.id && (
+            <ExtensionPanel
+              locale={l}
+              booking={b}
+              role="STAFF"
+              onUpdated={() => void mutate(refresh)}
+            />
+          )}
           <CompletionPanel
             locale={l}
             booking={b}
@@ -1040,6 +1052,15 @@ export function StaffWorkspace({ locale: l }: { locale: Locale }) {
                   {so(l, 'safetyAction')}
                 </Link>
               </section>
+            )}
+            {asked && (
+              <ExtensionPanel
+                key={`extension:${asked.id}`}
+                locale={l}
+                booking={asked}
+                role="STAFF"
+                onUpdated={() => void refresh()}
+              />
             )}
             <StaffAlerts key={`alerts:${actor.id}`} locale={l} bookings={bookings} now={now} />
             <SafetyDeskPanel key={`safety:${actor.id}`} locale={l} role="STAFF" urgentOnly />

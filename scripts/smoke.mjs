@@ -162,6 +162,41 @@ cookie = customerCookie;
 await request('auth/logout', {});
 cookie = customerCookie;
 await request('auth/session', undefined, 'GET', 401);
+for (const [path, languages, chosen, status, target] of [
+  ['/', 'zh-TW,ja;q=0.5', '', 307, '/zh-cn'],
+  ['/', 'ja-JP', '', 307, '/ja'],
+  ['/', 'ko-KR', '', 307, '/en'],
+  ['/services?area=chuo&duration=75', 'en-GB', 'ja', 307, '/ja/services?area=chuo&duration=75'],
+  ['/areas/tokyo/taito', 'ja;q=0.3,en-GB;q=0.7', '', 307, '/en/areas/tokyo/taito'],
+  ['/zh-Hant-TW/shops?area=chuo', 'en', 'en', 308, '/zh-cn/shops?area=chuo'],
+  [
+    '/ja-JP/account/settings?section=language',
+    'zh',
+    '',
+    308,
+    '/ja/account/settings?section=language',
+  ],
+]) {
+  const r = await fetch(origin + path, {
+    redirect: 'manual',
+    headers: {
+      'Accept-Language': languages,
+      ...(chosen ? { Cookie: `hogulink_lang=${chosen}` } : {}),
+    },
+  });
+  check(r.status === status, `language redirect status for ${path}`);
+  const location = new URL(r.headers.get('location'), origin);
+  check(location.pathname + location.search === target, `language redirect preserves ${target}`);
+  if (status === 307) {
+    check(/no-store/i.test(r.headers.get('cache-control')), 'no shared language redirects');
+    check(
+      ['cookie', 'accept-language'].every((key) =>
+        r.headers.get('vary')?.toLowerCase().includes(key),
+      ),
+      'vary by manual and browser language',
+    );
+  }
+}
 for (const [locale, lang] of [
   ['ja', 'ja-JP'],
   ['en', 'en'],
@@ -177,6 +212,44 @@ for (const [locale, lang] of [
   );
   check(html.includes('noindex'), `${locale} fictional demo is not indexable`);
   check((html.match(/<h1[\s>]/g) || []).length === 1, `${locale} home has one main heading`);
+  const named = await fetch(`${origin}/${locale}/areas/tokyo/shinjuku`, {
+    redirect: 'manual',
+    headers: { 'Accept-Language': locale === 'ja' ? 'en' : 'ja' },
+  });
+  const area = await named.text();
+  check(
+    named.status === 200 && area.includes(`<html lang="${lang}"`),
+    'shared link keeps its language',
+  );
+  check(
+    area.includes('class="language-suggestion"'),
+    'a different language is offered without redirection',
+  );
+  check(
+    area.includes(
+      `/${locale}/services?fulfillmentMode=HOME_VISIT&amp;duration=60&amp;sort=price&amp;area=shinjuku`,
+    ),
+    'ward links to its own home menus',
+  );
+  check(
+    area.includes('hrefLang="x-default"') && area.includes('/en/areas/tokyo/shinjuku'),
+    'alternate language links keep their ward',
+  );
+  const service = await (await fetch(`${origin}/${locale}/services/relaxation`)).text();
+  check(
+    area.includes('"@type":"ItemList"') && area.includes(`/${locale}/therapists/aoi-tokyo"`),
+    'area lists public profiles as localized canonical URLs',
+  );
+  check(
+    !area.includes('class="slot-preview"') && !service.includes('class="slot-preview"'),
+    'pages without a schedule query never report a schedule failure',
+  );
+  check(
+    service.includes('class="visit-menu"') && service.includes('sort=price&amp;offering='),
+    'home service guide opens a real offering',
+  );
+  const settings = await (await fetch(`${origin}/${locale}/account/settings`)).text();
+  check(settings.includes('value="auto"'), 'account language can be set back to automatic');
 }
 const publicTitles = new Set();
 const publicPaths = [
@@ -217,6 +290,10 @@ for (const path of [
 ])
   check((await fetch(`${origin}${path}`)).ok, `${path} serves`);
 const sitemap = await (await fetch(`${origin}/sitemap-therapists.xml`)).text();
+check(
+  !(await (await fetch(`${origin}/sitemap.xml`)).text()).includes('<loc>'),
+  'closed sitemap index has no sections',
+);
 check(!sitemap.includes('aoi-tokyo'), 'fictional listings are absent from real sitemap');
 const privatePage = await (await fetch(`${origin}/en/checkout/missing`)).text();
 check(privatePage.includes('noindex'), 'private routes are noindex');

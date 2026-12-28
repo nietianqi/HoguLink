@@ -11,7 +11,15 @@ import { useSession } from './booking-form';
 import { CustomerSignIn } from './customer-signin';
 
 const sections = ['language', 'account', 'addresses', 'privacy'] as const;
-export function PcAccountSettings({ locale: l, section }: { locale: Locale; section?: string }) {
+export function PcAccountSettings({
+  locale: l,
+  section,
+  preference,
+}: {
+  locale: Locale;
+  section?: string;
+  preference?: Locale;
+}) {
   const isPc = usePcLayout();
   const { actor, loading } = useSession();
   if (!isPc) return null;
@@ -62,7 +70,7 @@ export function PcAccountSettings({ locale: l, section }: { locale: Locale; sect
             )}
           </p>
           {selected === 'language' ? (
-            <H5Language locale={l} />
+            <H5Language locale={l} preference={preference} />
           ) : selected === 'account' ? (
             <>
               {loading ? (

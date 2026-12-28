@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { ChevronLeft, Leaf, Store, UserRound, X } from 'lucide-react';
 import type { Locale } from '@hogulink/contracts';
 import { areaName, languageNames, t } from '@/lib/i18n';
+import { switchLocale } from '@/lib/locale-model';
 import { sv } from '@/lib/service-mode-i18n';
 import { bf } from '@/lib/booking-browse-i18n';
 import {
@@ -99,7 +100,11 @@ export function BookingBrowseHeader({
           aria-label="Language"
           value={l}
           onChange={(event) =>
-            window.location.assign(`/${event.target.value}/${kind}?${new URLSearchParams(q)}`)
+            switchLocale(
+              `/${l}/${kind}`,
+              event.target.value as Locale,
+              String(new URLSearchParams(q)),
+            )
           }
         >
           <option value="zh-cn">中文</option>

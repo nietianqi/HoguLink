@@ -159,7 +159,7 @@ export function TherapistCard({
             <ArrowRight size={19} />
           </Link>
         </div>
-        {mode === 'SCHEDULED' && offering && (
+        {mode === 'SCHEDULED' && offering && (browse || slots !== undefined) && (
           <div className="slot-preview">
             <span>
               <Clock3 size={13} />
@@ -201,6 +201,8 @@ export function PriceLines({
     nominationFee: number;
     transportFee: number;
     timeSurcharge?: number;
+    extensionFee?: number;
+    extensionMinutes?: number;
     total: number;
   };
 }) {
@@ -222,6 +224,14 @@ export function PriceLines({
         <div>
           <dt>{t(locale, 'timeSurcharge')}</dt>
           <dd>{money(locale, quote.timeSurcharge)}</dd>
+        </div>
+      )}
+      {!!quote.extensionFee && (
+        <div>
+          <dt>
+            {t(locale, 'extensionFee')} · {quote.extensionMinutes} {t(locale, 'minutes')}
+          </dt>
+          <dd>{money(locale, quote.extensionFee)}</dd>
         </div>
       )}
       <div className="price-total">

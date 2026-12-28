@@ -19,6 +19,7 @@ export function storeForMode(s: PublicStore, mode: FulfillmentMode): PublicStore
               cancellationPolicy: s.venue.cancellationPolicy ?? s.bookingRules.cancellationPolicy,
               areaTransportFees: undefined,
               timeSurcharges: s.venue.timeSurcharges,
+              extensionRate: undefined,
               businessHours: s.venue.businessHours,
             }
           : undefined,
@@ -51,6 +52,7 @@ export function catalogForMode(catalog: Catalog, mode: FulfillmentMode): Catalog
                     s.venue.cancellationPolicy ?? s.bookingRules.cancellationPolicy,
                   areaTransportFees: undefined,
                   timeSurcharges: s.venue.timeSurcharges,
+                  extensionRate: undefined,
                   businessHours: s.venue.businessHours,
                 }
               : undefined,

@@ -66,6 +66,17 @@ const words = {
     'Cancellation policy agreed at booking',
     '本订单确认的取消政策',
   ],
+  extensionTitle: [
+    '延長料金（30分ごと・円）',
+    'Extra time (JPY per 30 min)',
+    '加时价格（每 30 分钟，日元）',
+  ],
+  extensionHelp: [
+    '出張サービス中の延長だけに使います。500〜30,000円。空欄なら延長を受け付けません。お客様が金額に同意し、担当者が承諾したときだけ加算されます。1件につき合計2時間まで。保存後の新しい予約から適用されます。',
+    'For home visits under way only. JPY 500–30,000; leave blank to offer no extra time. It is added only after the customer agrees to the amount and the therapist accepts, up to 2 hours per order. Applies to new orders after saving.',
+    '仅用于进行中的上门服务。可设 500–30,000 日元，留空表示不提供加时。顾客确认金额且技师同意后才会加收，每单最多加 2 小时。保存后对新订单生效。',
+  ],
+  extensionNone: ['延長の受付なし', 'Extra time not offered', '不提供加时'],
   surchargeTitle: ['時間帯加算', 'Time-band surcharge', '时段附加费'],
   surchargeHelp: [
     '予約の開始時刻（日本時間）で判定し、日付をまたいでも二重に加算しません。最大2区間、15分単位、1区間100〜20,000円。保存後の新しい見積もりから適用され、確定済みの予約は変わりません。',

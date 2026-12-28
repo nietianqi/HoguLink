@@ -178,6 +178,15 @@ export type Store = {
   intakePaused?: boolean;
   intakeVersion?: number;
 };
+/** The same 15-minute steps apply to new menus and to public directory filters. */
+export const serviceMinutes = z.number().int().min(30).max(240).multipleOf(15);
+export function isServiceDuration(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[1-9]\d{1,2}$/.test(value) &&
+    serviceMinutes.safeParse(Number(value)).success
+  );
+}
 export type Offering = {
   fulfillmentMode?: FulfillmentMode;
   id: string;
@@ -220,6 +229,7 @@ export type PublicStore = Pick<
     | 'templateId'
     | 'cancellationPolicy'
     | 'timeSurcharges'
+    | 'extensionRate'
     | 'areaTransportFees'
     | 'businessHours'
   >;
@@ -372,8 +382,43 @@ export type Quote = {
   transportFee: number;
   /** Shop time-band surcharge (e.g. late night) by the visit start in JST; absent means none. */
   timeSurcharge?: number;
+  /** Price of each extra 30 minutes on this order, frozen at booking; absent means not offered. */
+  extensionRate?: number;
+  /** Time and price added during the visit; both are already part of endAt and total. */
+  extensionMinutes?: number;
+  extensionFee?: number;
   total: number;
   cancellationPolicy: CancellationPolicy;
+};
+/** Rules for lengthening a home visit that is under way. */
+export const EXTENSION_RULES = {
+  stepMinutes: 30,
+  options: [30, 60],
+  /** Total time one order may add. */
+  maxMinutes: 120,
+  /** The therapist answers within this time; silence adds nothing. */
+  respondMinutes: 5,
+  maxRequests: 5,
+  minRate: 500,
+  maxRate: 30000,
+} as const;
+export type VisitExtension = {
+  id: string;
+  minutes: number;
+  fee: number;
+  /** CLOSED: the visit ended before the therapist answered. */
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED' | 'CLOSED';
+  requestedAt: number;
+  respondBy: number;
+  respondedAt?: number;
+};
+export type VisitExtensionView = {
+  serverNow: number;
+  bookingVersion: number;
+  /** When the paid time ends, counted from the actual start. */
+  endsAt?: number;
+  options: { minutes: number; fee: number; endsAt: number; available: boolean }[];
+  latest?: VisitExtension;
 };
 export type Hold = {
   resourceId?: string;
@@ -441,6 +486,8 @@ export type Booking = {
   arrivalMinutes?: number;
   arrivedAt?: number;
   startedAt?: number;
+  /** Requests to lengthen the visit, oldest first. */
+  extensions?: VisitExtension[];
   completedAt?: number;
   completion?: {
     status: 'PENDING' | 'DISPUTED' | 'TIMED_OUT' | 'PAYMENT_REVIEW' | 'CONFIRMED' | 'VOIDED';
@@ -804,6 +851,8 @@ export type StoreBookingRules = {
   templateId: 'LEGACY' | 'FLEXIBLE_2H' | 'STANDARD_24H' | 'CUSTOM';
   cancellationPolicy: CancellationPolicy;
   timeSurcharges?: TimeSurcharge[];
+  /** Price of each extra 30 minutes added during a home visit; absent means not offered. */
+  extensionRate?: number;
   /**
    * Travel fee by service area (e.g. { shinjuku: 0, minato: 1500 }). A listed area replaces the
    * menu's travel fee; other areas use the menu's own fee. Free-travel menus stay free.
@@ -934,6 +983,13 @@ export const storeBookingRulesInput = z
     customPolicy: customCancellationInput.optional(),
     /** Omitted keeps the current bands, so older clients cannot erase them by accident. */
     timeSurcharges: timeSurchargesInput.optional(),
+    /** Omitted keeps the current price; 0 stops offering extra time. */
+    extensionRate: z
+      .number()
+      .int()
+      .max(EXTENSION_RULES.maxRate)
+      .refine((rate) => rate === 0 || rate >= EXTENSION_RULES.minRate)
+      .optional(),
     /** Omitted keeps the current table; {} removes it. Areas must be the shop's own. */
     areaTransportFees: areaTransportFeesInput.optional(),
     /** Omitted keeps the current hours. */
@@ -941,6 +997,7 @@ export const storeBookingRulesInput = z
   })
   .strict()
   .refine((d) => (d.templateId === 'CUSTOM' ? !!d.customPolicy : d.customPolicy === undefined));
+export type StoreBookingRulesInput = z.infer<typeof storeBookingRulesInput>;
 
 export function makeCancellationPolicy(
   templateId: 'FLEXIBLE_2H' | 'STANDARD_24H' | 'CUSTOM',
@@ -1337,6 +1394,49 @@ export const listingSupports = (
 ) =>
   (listing.fulfillmentModes ?? ['HOME_VISIT']).includes(mode) &&
   (mode !== 'HOME_VISIT' || hasMainPhoto(listing));
+
+/** Public catalog only. A published shop alone does not establish service coverage. */
+export function publicMenuSupply(catalog: {
+  stores: PublicStore[];
+  listings: Listing[];
+  offerings: Offering[];
+}) {
+  const stores = new Map(catalog.stores.map((s) => [s.id, s]));
+  const assigned = new Map<string, Listing[]>();
+  for (const member of catalog.listings) {
+    if (
+      !member.membershipActive ||
+      !member.identityVerified ||
+      !member.portraitConsent ||
+      member.publicationStatus !== 'PUBLISHED_INDEXABLE'
+    )
+      continue;
+    for (const id of member.offeringIds) {
+      const team = assigned.get(id) ?? [];
+      team.push(member);
+      assigned.set(id, team);
+    }
+  }
+  return catalog.offerings.flatMap((offering) => {
+    const store = stores.get(offering.storeId);
+    const mode = fulfillmentMode(offering);
+    if (
+      !store?.active ||
+      !store.approved ||
+      !offering.approved ||
+      offering.active === false ||
+      offering.regulatoryCategory !== 'RELAXATION' ||
+      (mode === 'IN_STORE'
+        ? !venueAvailable(store)
+        : store.homeVisitsEnabled === false || !store.areas.length)
+    )
+      return [];
+    const members = (assigned.get(offering.id) ?? []).filter(
+      (m) => m.storeId === store.id && listingSupports(m, mode),
+    );
+    return members.length ? [{ store, offering, members, mode }] : [];
+  });
+}
 /** Every minute of service must fall inside one continuous JST opening window. */
 export function withinVenueHours(hours: BusinessHours, startAt: number, endAt: number) {
   if (endAt <= startAt) return false;

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import {
   DEFAULT_BUSINESS_HOURS,
+  EXTENSION_RULES,
   TIME_SURCHARGE_RULES,
   makeCancellationPolicy,
   storeBookingRulesInput,
@@ -55,6 +56,7 @@ export function BookingRulesSettings({
 }) {
   const p = rules.cancellationPolicy;
   const [fee, setFee] = useState(String(rules.nominationFee));
+  const [extension, setExtension] = useState(String(rules.extensionRate ?? ''));
   const [template, setTemplate] = useState<'FLEXIBLE_2H' | 'STANDARD_24H' | 'CUSTOM'>(
     rules.templateId === 'LEGACY' ? 'FLEXIBLE_2H' : rules.templateId,
   );
@@ -102,6 +104,8 @@ export function BookingRulesSettings({
       endMinute: minutes(b.end),
       amount: Number(b.amount),
     })),
+    // Blank stops offering extra time.
+    extensionRate: extension.trim() ? Number(extension) : 0,
     // Blank areas fall back to each menu's travel fee.
     areaTransportFees: Object.fromEntries(
       areas.flatMap((area) =>
@@ -126,6 +130,8 @@ export function BookingRulesSettings({
   const preview = parsed.success
     ? makeCancellationPolicy(template, 'preview', parsed.data.customPolicy)
     : null;
+  const extensionText = (rate?: number) =>
+    `${br(l, 'extensionTitle')} · ${rate ? money(l, rate) : br(l, 'extensionNone')}`;
   return (
     <section className="merchant-panel booking-rules-settings" id="booking-prices-policy">
       <div className="merchant-panel-heading">
@@ -159,6 +165,20 @@ export function BookingRulesSettings({
             />
           </label>
           <p>{br(l, 'feeHelp')}</p>
+          <label className="field">
+            {br(l, 'extensionTitle')}
+            <input
+              name="extensionRate"
+              type="number"
+              min={EXTENSION_RULES.minRate}
+              max={EXTENSION_RULES.maxRate}
+              step={1}
+              placeholder={br(l, 'extensionNone')}
+              value={extension}
+              onChange={(e) => setExtension(e.target.value)}
+            />
+          </label>
+          <p>{br(l, 'extensionHelp')}</p>
           <label className="field">
             {br(l, 'template')}
             <select
@@ -365,6 +385,7 @@ export function BookingRulesSettings({
               {travelText(l, parsed.success ? parsed.data.areaTransportFees : undefined, areas) ||
                 br(l, 'travelNone')}
             </p>
+            <p>{extensionText(parsed.success ? parsed.data.extensionRate : rules.extensionRate)}</p>
           </div>
           <p>{br(l, 'applies')}</p>
           {error && (
@@ -396,6 +417,7 @@ export function BookingRulesSettings({
           {br(l, 'travelTitle')} ·{' '}
           {travelText(l, rules.areaTransportFees, areas) || br(l, 'travelNone')}
         </p>
+        <p>{extensionText(rules.extensionRate)}</p>
         <small>{rules.cancellationPolicy.version}</small>
       </details>
       {history.length > 0 && (

@@ -239,8 +239,46 @@ main.landing-page .page-title {
 .market-page > .area-links {
   margin-block: 32px 40px;
 }
-.landing-menu .landing-facts {
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+.visit-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.visit-menu a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  height: 100%;
+  padding: 14px 16px;
+  background: var(--h5-surface);
+  border: 1px solid var(--h5-line);
+  border-radius: 14px;
+}
+.visit-menu a:is(:hover, :focus-visible) {
+  border-color: var(--green);
+  background: var(--h5-mint);
+}
+.visit-menu span {
+  grid-column: 1 / -1;
+  color: var(--hl-ink-2);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.visit-menu strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.visit-menu small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 13px;
 }
 .guide-links ul {
   display: grid;
@@ -297,6 +335,36 @@ main.landing-page .page-title {
 .served-areas a {
   display: inline-block;
   padding-block: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.language-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 16px;
+  background: var(--h5-mint);
+  color: var(--h5-ink);
+  font-size: 13px;
+}
+.language-suggestion p {
+  margin: 0;
+}
+.language-suggestion a,
+.language-suggestion button {
+  min-height: 36px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 24px;
+  cursor: pointer;
+}
+.language-suggestion a {
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
 }

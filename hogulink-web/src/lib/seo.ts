@@ -9,7 +9,8 @@ import { indexingOpen, pageMetadata, type PageSeo } from './seo-model';
  * An unreachable API throws, so crawlers see a temporary error rather than a removal signal.
  */
 export const siteIndexable = cache(
-  async () => indexingOpen() && !(await serverApi<MobileBootstrap>('public/h5/bootstrap')).demo,
+  async () =>
+    indexingOpen() && (await serverApi<MobileBootstrap>('public/h5/bootstrap')).demo === false,
 );
 
 export async function seo(

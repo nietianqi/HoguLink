@@ -10,6 +10,7 @@ import {
   IN_STORE_NO_SHOW_REPLY_MINUTES,
   effectiveServicePrice,
   timeSurchargeAt,
+  EXTENSION_RULES,
   travelFeeFor,
   withinBusinessHours,
   withinShifts,
@@ -38,6 +39,7 @@ import {
   type AdminTodo,
   type SupportTicket,
   type TicketHandling,
+  type VisitExtensionView,
   type ExperienceReview,
   type ExperienceReply,
   type ExperienceAppeal,
@@ -92,6 +94,13 @@ import {
   completionWindowMs,
   serviceEligibleAt,
 } from './completion.js';
+import {
+  closeExtension,
+  extensionInput,
+  extensionOptions,
+  openExtension,
+  type PaymentAddition,
+} from './extension.js';
 
 type Payment = {
   id: string;
@@ -106,6 +115,8 @@ type Payment = {
   verified3ds: boolean;
   expiresAt: number;
   bookingId?: string;
+  /** Extra authorizations for added time; INCLUDED ones are part of `amount`. */
+  additions?: PaymentAddition[];
   capturedAmount?: number;
   voidedAmount?: number;
   refundedAmount?: number;
@@ -859,6 +870,9 @@ export class Engine {
                 data.startAt,
               ),
             }
+          : {}),
+        ...(!inStore && effectiveBookingRules(store).extensionRate
+          ? { extensionRate: effectiveBookingRules(store).extensionRate }
           : {}),
         total: 0,
         cancellationPolicy: inStore
@@ -2252,6 +2266,178 @@ export class Engine {
       return this.save(tx, b, actor, `STAFF_${event}`);
     });
   }
+  /** Whether the therapist stays free until the longer visit ends, with travel time after it. */
+  private async extensionFits(tx: Records, b: Booking, endsAt: number) {
+    const listing = await tx.get<Listing>('listings', b.assignedListingId!);
+    const rest = { ...b.quote, startAt: this.now(), endAt: endsAt };
+    return (
+      !!listing &&
+      (b.quote.bookingMode === 'INSTANT' ||
+        withinShifts(listing.shifts, serviceEligibleAt(b)!, endsAt)) &&
+      (await transitionAvailable(tx, b.assignedStaffId!, rest, this.now(), b.holdId)) &&
+      !(await tx.conflicts(
+        b.assignedStaffId!,
+        this.now(),
+        endsAt + config.bufferMinutes * minute,
+        b.holdId,
+      ))
+    );
+  }
+  private extensionOpen(b: Booking) {
+    return b.status === 'IN_SERVICE' && b.staffTaskStatus === 'ACKNOWLEDGED';
+  }
+  async extensionView(actor: Actor, bookingId: string): Promise<VisitExtensionView> {
+    return this.read(async (tx) => {
+      const b = await this.getBooking(tx, actor, bookingId);
+      const endsAt = serviceEligibleAt(b);
+      const asks =
+        this.extensionOpen(b) &&
+        endsAt !== undefined &&
+        this.now() < endsAt &&
+        !openExtension(b) &&
+        (b.extensions?.length ?? 0) < EXTENSION_RULES.maxRequests;
+      return {
+        serverNow: this.now(),
+        bookingVersion: b.version,
+        endsAt,
+        options: await Promise.all(
+          (this.extensionOpen(b) ? extensionOptions(b) : []).map(async (option) => ({
+            ...option,
+            available: asks && (await this.extensionFits(tx, b, option.endsAt)),
+          })),
+        ),
+        latest: b.extensions?.at(-1),
+      };
+    });
+  }
+  /**
+   * Lengthens a home visit under way: the customer agrees to the added amount first, the therapist
+   * answers, and only then do the end time, the total and the authorization change together.
+   */
+  async extensionAction(actor: Actor, bookingId: string, input: unknown) {
+    const data = extensionInput.parse(input);
+    this.role(actor, ['REQUEST', 'WITHDRAW'].includes(data.action) ? 'CUSTOMER' : 'STAFF');
+    return this.run(async (tx) => {
+      const b = await this.getBooking(tx, actor, bookingId, data.version);
+      const now = this.now(),
+        open = openExtension(b);
+      ensure(
+        this.extensionOpen(b),
+        'EXTENSION_UNAVAILABLE',
+        'Time can be added only while the visit is under way.',
+        409,
+      );
+      if (data.action === 'WITHDRAW' || data.action === 'DECLINE') {
+        ensure(open, 'INVALID_STATE', 'There is no request waiting for an answer.', 409);
+        const status = data.action === 'WITHDRAW' ? 'WITHDRAWN' : 'DECLINED';
+        await closeExtension(tx, b, status, now);
+        return this.save(tx, b, actor, `EXTENSION_${status}`);
+      }
+      await requireCurrentQualifications(tx, b.storeId, b.assignedListingId, now);
+      const p = await tx.get<Payment>('payments', b.paymentId);
+      ensure(
+        p &&
+          p.bookingId === b.id &&
+          p.status === 'AUTHORIZED' &&
+          p.verified3ds &&
+          p.expiresAt > now &&
+          p.amount >= b.quote.total,
+        'PAYMENT_REQUIRED',
+        'The payment guarantee must be valid before time can be added.',
+        402,
+      );
+      if (data.action === 'REQUEST') {
+        ensure(!open, 'INVALID_STATE', 'A request is already waiting for an answer.', 409);
+        const option = extensionOptions(b).find((x) => x.minutes === data.minutes);
+        ensure(
+          option &&
+            now < serviceEligibleAt(b)! &&
+            (b.extensions?.length ?? 0) < EXTENSION_RULES.maxRequests,
+          'EXTENSION_UNAVAILABLE',
+          'This visit cannot be extended by that length.',
+          409,
+        );
+        ensure(
+          option.fee === data.expectedFee,
+          'EXTENSION_PRICE_CHANGED',
+          'Review the added amount before continuing.',
+          409,
+        );
+        ensure(
+          await this.extensionFits(tx, b, option.endsAt),
+          'SLOT_CONFLICT',
+          'The therapist has another appointment afterwards.',
+          409,
+        );
+        const request = {
+          id: id('extension'),
+          minutes: option.minutes,
+          fee: option.fee,
+          status: 'PENDING' as const,
+          requestedAt: now,
+          respondBy: now + EXTENSION_RULES.respondMinutes * minute,
+        };
+        b.extensions = [...(b.extensions ?? []), request];
+        // Demo provider: the customer's confirmation authorizes the extra amount separately.
+        p.additions = [
+          ...(p.additions ?? []),
+          { id: request.id, amount: request.fee, at: now, status: 'AUTHORIZED' },
+        ];
+        await tx.put('payments', p);
+        return this.save(
+          tx,
+          b,
+          actor,
+          'EXTENSION_REQUESTED',
+          `minutes=${option.minutes};fee=${option.fee}`,
+        );
+      }
+      ensure(open, 'INVALID_STATE', 'There is no request waiting for an answer.', 409);
+      const addition = p.additions?.find((x) => x.id === open.id && x.status === 'AUTHORIZED');
+      ensure(
+        addition?.amount === open.fee,
+        'PAYMENT_REQUIRED',
+        'The extra amount is not authorized.',
+        402,
+      );
+      const endsAt = serviceEligibleAt(b)! + open.minutes * minute;
+      const h = await tx.get<Hold>('holds', b.holdId);
+      ensure(
+        h?.active && (await this.extensionFits(tx, b, endsAt)),
+        'SLOT_CONFLICT',
+        'Another appointment follows. Decline this request.',
+        409,
+      );
+      open.status = 'ACCEPTED';
+      open.respondedAt = now;
+      b.quote = {
+        ...b.quote,
+        endAt: b.quote.endAt + open.minutes * minute,
+        extensionMinutes: (b.quote.extensionMinutes ?? 0) + open.minutes,
+        extensionFee: (b.quote.extensionFee ?? 0) + open.fee,
+        total: b.quote.total + open.fee,
+      };
+      addition.status = 'INCLUDED';
+      p.amount += open.fee;
+      await tx.put('payments', p);
+      h.expiresAt = endsAt + config.bufferMinutes * minute;
+      await tx.interval({
+        id: h.id,
+        staffId: h.staffId,
+        startAt: now,
+        endAt: h.expiresAt,
+        expiresAt: h.expiresAt,
+      });
+      await tx.put('holds', h);
+      return this.save(
+        tx,
+        b,
+        actor,
+        'EXTENSION_ACCEPTED',
+        `minutes=${open.minutes};fee=${open.fee}`,
+      );
+    });
+  }
   async completionView(actor: Actor, bookingId: string) {
     return this.run(async (tx) => {
       const b = await this.getBooking(tx, actor, bookingId);
@@ -2593,6 +2779,7 @@ export class Engine {
     await this.release(tx, b);
   }
   private async release(tx: Records, b: Booking) {
+    await closeExtension(tx, b, 'CLOSED', this.now());
     const h = await tx.get<Hold>('holds', b.holdId);
     if (h?.active && b.resourceId && b.startedAt !== undefined) {
       const key = resourceKey(b.storeId, b.resourceId);
@@ -3219,6 +3406,10 @@ export class Engine {
     for (const b of await tx.find<Booking>('bookings', { status: activeBookingStatuses })) {
       if (terminal.has(b.status)) continue;
       if (await this.paymentGuarantee(tx, b, system)) continue;
+      if ((openExtension(b)?.respondBy ?? Infinity) <= this.now()) {
+        await closeExtension(tx, b, 'EXPIRED', this.now());
+        await this.save(tx, b, system, 'EXTENSION_EXPIRED');
+      }
       if (
         fulfillmentMode(b.quote) === 'IN_STORE' &&
         b.status === 'CONFIRMED' &&

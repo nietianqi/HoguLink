@@ -35,17 +35,17 @@ const pages = {
     ja: {
       title: 'リラクゼーションのメニューと料金',
       description:
-        '東京のリラクゼーションメニューを60分・90分・120分で比較。サービス料・指名料・交通費を含む料金を確かめ、店舗とセラピスト、日時を選んで予約できます。',
+        '東京のリラクゼーションを時間・エリア・対応言語で比較。出張と来店の料金や指名料、交通費を確認して、店舗とセラピスト、日時を選べます。',
     },
     en: {
       title: 'Relaxation services and prices in Tokyo',
       description:
-        'Compare 60, 90 and 120 minute relaxation services in Tokyo. Prices include service, nomination and travel fees. Then pick a shop, a therapist and a time.',
+        'Compare Tokyo relaxation services by duration, area and language. Check home visit and in-store prices, travel fees and therapist options before booking.',
     },
     'zh-cn': {
       title: '东京放松项目与价格',
       description:
-        '按60、90、120分钟比较东京的放松项目，价格含服务费、指名费和交通费。选好项目后，再选店铺、技师和时间。',
+        '按时长、地区和服务语言比较东京放松项目。核对上门与到店价格、指名费和交通费，再选择店铺、技师和时间。',
     },
   },
   therapists: {
@@ -118,9 +118,15 @@ const pages = {
 } satisfies Record<string, Copy>;
 export const pageCopy = (l: Locale, page: keyof typeof pages): PageSeo => pages[page][l];
 
-/** Areas a customer can actually use: visit coverage, or the venue's own area for venue-only shops. */
-export const servedAreas = (store: PublicStore) =>
-  store.homeVisitsEnabled !== false ? store.areas : store.venue ? [store.venue.area] : [];
+/** A therapist can have a smaller service area than the shop that employs them. */
+export function servedAreas(store: PublicStore, modes: ModePrice['mode'][]) {
+  const areas = new Set(
+    modes.includes('HOME_VISIT') && store.homeVisitsEnabled !== false ? store.areas : [],
+  );
+  if (modes.includes('IN_STORE') && store.venue?.status === 'APPROVED' && store.venue.enabled)
+    areas.add(store.venue.area);
+  return [...areas];
+}
 const cheapest = (prices: ModePrice[]) => [...prices].sort((a, b) => a.total - b.total)[0];
 /** The same "from" price the page shows, or nothing when no service is open. */
 export function fromPrice(l: Locale, prices: ModePrice[]) {
@@ -136,7 +142,10 @@ export function fromPrice(l: Locale, prices: ModePrice[]) {
 function facts(l: Locale, store: PublicStore, languages: string[], prices: ModePrice[]) {
   const places = list(
     l,
-    servedAreas(store).map((a) => areaName(l, a)),
+    servedAreas(
+      store,
+      prices.map((p) => p.mode),
+    ).map((a) => areaName(l, a)),
   );
   const spoken = list(
     l,
@@ -165,7 +174,7 @@ export function therapistCopy(
         : l === 'en'
           ? `${name}, relaxation therapist at ${shop}`
           : `${name}｜${shop} 放松技师`,
-    description: `${listing.description[l]} ${facts(l, store, listing.languages, prices)}`,
+    description: `${facts(l, store, listing.languages, prices)} ${listing.description[l]}`.trim(),
   };
 }
 
@@ -175,7 +184,10 @@ export function shopCopy(
   languages: string[],
   prices: ModePrice[],
 ): PageSeo {
-  const served = servedAreas(store);
+  const served = servedAreas(
+    store,
+    prices.map((p) => p.mode),
+  );
   const near = list(
     l,
     served.slice(0, 2).map((a) => areaName(l, a)),
@@ -190,7 +202,8 @@ export function shopCopy(
         : `${near}${more ? '等地' : ''}放松服务`;
   return {
     title: near ? (l === 'en' ? `${name}: ${place}` : `${name}｜${place}`) : name,
-    description: `${store.storefront?.tagline[l] || store.description?.[l] || ''} ${facts(l, store, languages, prices)}`,
+    description:
+      `${facts(l, store, languages, prices)} ${store.storefront?.tagline[l] || store.description?.[l] || ''}`.trim(),
     image: store.storefront?.cover?.url,
   };
 }

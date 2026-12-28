@@ -1,4 +1,5 @@
 import { discoveryArticles } from './discovery-content';
+import { publicMenuSupply } from '@hogulink/contracts';
 import type { Catalog } from './api';
 import { locales, localeMap, areas } from './i18n';
 import { reviewedPages, siteUrl } from './seo-model';
@@ -14,33 +15,39 @@ export const sitemapNames = [
 export type SitemapName = (typeof sitemapNames)[number];
 
 /** Areas with at least one shop that makes visits there and has someone to send. */
-export function coveredAreas(catalog: Pick<Catalog, 'stores' | 'listings'>) {
-  return Object.keys(areas).filter((area) =>
-    catalog.stores.some(
-      (s) =>
-        s.homeVisitsEnabled !== false &&
-        s.areas.includes(area) &&
-        catalog.listings.some((x) => x.storeId === s.id),
+export function coveredAreas(catalog: Pick<Catalog, 'stores' | 'listings' | 'offerings'>) {
+  const covered = new Set(
+    publicMenuSupply(catalog).flatMap(({ mode, store }) =>
+      mode === 'HOME_VISIT' ? store.areas : [],
     ),
   );
+  return Object.keys(areas).filter((area) => covered.has(area));
 }
 
 export function sitemapPaths(
   kind: SitemapName,
-  catalog: Pick<Catalog, 'stores' | 'listings'>,
+  catalog: Pick<Catalog, 'stores' | 'listings' | 'offerings'>,
   reviewed: ReadonlySet<string> = reviewedPages,
 ): string[] {
   switch (kind) {
     case 'pages':
       return ['', '/services', '/therapists', '/shops', '/discover'];
-    case 'therapists':
-      return catalog.listings.map((x) => `/therapists/${x.slug}`);
-    case 'shops':
-      return catalog.stores.map((x) => `/shops/${x.slug}`);
+    case 'therapists': {
+      const ids = new Set(
+        publicMenuSupply(catalog).flatMap(({ members }) => members.map((x) => x.id)),
+      );
+      return catalog.listings.filter((x) => ids.has(x.id)).map((x) => `/therapists/${x.slug}`);
+    }
+    case 'shops': {
+      const ids = new Set(publicMenuSupply(catalog).map(({ store }) => store.id));
+      return catalog.stores.filter((x) => ids.has(x.id)).map((x) => `/shops/${x.slug}`);
+    }
     case 'areas':
       return coveredAreas(catalog).map((x) => `/areas/tokyo/${x}`);
     case 'services':
-      return ['/services/relaxation'].filter((x) => reviewed.has(x));
+      return reviewed.has('/services/relaxation') && coveredAreas(catalog).length
+        ? ['/services/relaxation']
+        : [];
     case 'guides':
       return [
         '/guides/booking-and-safety',
@@ -64,7 +71,7 @@ export function urlsetXml(paths: string[], base = siteUrl()) {
   const entries = paths.flatMap((path) => {
     const alternates = [
       ...locales.map((l) => [localeMap[l].code, l] as const),
-      ['x-default', 'ja'] as const,
+      ['x-default', 'en'] as const,
     ]
       .map(
         ([lang, l]) =>

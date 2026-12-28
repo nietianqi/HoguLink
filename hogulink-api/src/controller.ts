@@ -1408,6 +1408,11 @@ export class ApiController {
             req.get('Idempotency-Key') ?? '',
           ),
         );
+      match = path.match(/^bookings\/([^/]+)\/extension$/);
+      if (match && method === 'GET')
+        return res.json(await this.engine.extensionView(actor, match[1]));
+      if (match && method === 'POST')
+        return res.json(await this.engine.extensionAction(actor, match[1], body));
       match = path.match(/^customer\/bookings\/([^/]+)\/payment-guarantee$/);
       if (match && method === 'POST')
         return res.json(await this.engine.renewPaymentGuarantee(actor, match[1], body));

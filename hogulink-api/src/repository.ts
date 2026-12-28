@@ -77,6 +77,8 @@ function wakeup(kind: string, value: any): number | undefined {
     )
       times.push(value.deadline);
     if (value.replacementConsent === 'PENDING') times.push(value.replacementDeadline);
+    for (const extension of value.extensions ?? [])
+      if (extension.status === 'PENDING') times.push(extension.respondBy);
     if (value.status === 'AWAITING_COMPLETION' && value.completion?.status === 'PENDING')
       times.push(value.completion.confirmBy);
     if (

@@ -26,8 +26,6 @@ export async function sitemapXml(kind: SitemapName) {
 export async function sitemapIndex() {
   const open = await catalog();
   return xml(
-    sitemapIndexXml(
-      open ? sitemapNames.filter((name) => sitemapPaths(name, open).length) : sitemapNames,
-    ),
+    sitemapIndexXml(open ? sitemapNames.filter((name) => sitemapPaths(name, open).length) : []),
   );
 }

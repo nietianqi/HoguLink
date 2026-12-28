@@ -50,6 +50,11 @@ const words = {
     'Local demo · Sample people, shops and payments',
     '本地演示 · 人物、店铺与支付均为示例',
   ],
+  trialRun: [
+    '試験運用中 · 実際の決済は行われません',
+    'Trial operation · No real payment is taken',
+    '试运营中 · 不会实际扣款',
+  ],
   customer: ['お客様', 'Customer', '顾客端'],
   merchant: ['店舗管理', 'Shop workspace', '店铺端'],
   staff: ['スタッフ', 'Staff workspace', '技师端'],
@@ -194,6 +199,12 @@ const words = {
   nominationFee: ['指名料', 'Nomination fee', '指名费'],
   transportFee: ['交通費', 'Travel fee', '交通费'],
   timeSurcharge: ['時間帯加算', 'Time-band surcharge', '时段附加费'],
+  extensionFee: ['延長料金', 'Added time', '加时费'],
+  extensionNote: [
+    '延長：サービス中に30分ごと{fee}で依頼できます（担当者が対応できる場合のみ）',
+    'Extra time: {fee} per 30 min on request during the visit, if the therapist is free',
+    '加时：服务中可申请延长，每 30 分钟 {fee}（以技师能安排为准）',
+  ],
   areaTravelNote: [
     'エリア別交通費：{fees}（その他のエリアはメニューの交通費）',
     'Travel fee by area: {fees} (other areas use the menu fee)',
@@ -537,6 +548,9 @@ export function surchargeBands(
   return bands
     .map((b) => `${clockText(b.startMinute)}–${clockText(b.endMinute)} +${money(locale, b.amount)}`)
     .join(' / ');
+}
+export function extensionNote(locale: Locale, rate?: number) {
+  return rate ? t(locale, 'extensionNote').replace('{fee}', money(locale, rate)) : '';
 }
 export function surchargeNote(
   locale: Locale,

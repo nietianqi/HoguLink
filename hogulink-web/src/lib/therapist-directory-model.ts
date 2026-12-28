@@ -1,4 +1,9 @@
-import { nearestArea, type Locale, type MobileTherapist } from '@hogulink/contracts';
+import {
+  isServiceDuration,
+  nearestArea,
+  type Locale,
+  type MobileTherapist,
+} from '@hogulink/contracts';
 
 /** Device-only estimate to a served area's centre, never a therapist's live position. */
 export function directoryDistance(point: { lat: number; lng: number } | null, areas: string[]) {
@@ -37,10 +42,7 @@ export function directoryQuery(raw: Record<string, unknown>): Record<string, str
           ...(raw.fulfillmentMode === 'IN_STORE' ? { mode: 'SCHEDULED' } : {}),
         }
       : {}),
-    duration:
-      typeof raw.duration === 'string' && ['60', '90', '120'].includes(raw.duration)
-        ? raw.duration
-        : '60',
+    duration: isServiceDuration(raw.duration) ? raw.duration : '60',
     sort,
     ...(sort === 'distance' ? { near } : {}),
     ...(typeof raw.area === 'string' && wards.includes(raw.area) ? { area: raw.area } : {}),

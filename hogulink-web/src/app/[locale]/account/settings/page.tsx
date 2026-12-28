@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { LOCALE_COOKIE, preferredLocale } from '@/lib/locale-model';
 import { Suspense } from 'react';
 import { H5Language } from '@/components/h5-consumer';
 import { asLocale } from '@/lib/i18n';
@@ -19,15 +21,20 @@ export default async function Page({
   searchParams: Promise<{ section?: string }>;
 }) {
   const l = asLocale((await params).locale);
+  const preference = preferredLocale((await cookies()).get(LOCALE_COOKIE)?.value, null);
   return (
     <main id="main" className="wrap h5-settings h5-surface">
-      <PcAccountSettings locale={l} section={(await searchParams).section} />
+      <PcAccountSettings
+        locale={l}
+        section={(await searchParams).section}
+        preference={preference}
+      />
       <div className="pc-account-mobile-settings">
         <H5PageHeading locale={l} title={ht(l, 'settings')} />
         <section className="quality-card">
           <h2>{ht(l, 'language')}</h2>
           <Suspense>
-            <H5Language locale={l} />
+            <H5Language locale={l} preference={preference} />
           </Suspense>
         </section>
         <nav className="quality-card">

@@ -20,6 +20,7 @@ export function toPublicStore(
           cancellationPolicy: store.venue.cancellationPolicy ?? base.cancellationPolicy,
           areaTransportFees: undefined,
           timeSurcharges: store.venue.timeSurcharges,
+          extensionRate: undefined,
           businessHours: store.venue.businessHours,
         }
       : base;
@@ -58,6 +59,7 @@ export function toPublicStore(
       templateId: rules.templateId,
       cancellationPolicy: rules.cancellationPolicy,
       ...(rules.timeSurcharges?.length ? { timeSurcharges: rules.timeSurcharges } : {}),
+      ...(rules.extensionRate ? { extensionRate: rules.extensionRate } : {}),
       ...(rules.areaTransportFees && Object.keys(rules.areaTransportFees).length
         ? { areaTransportFees: rules.areaTransportFees }
         : {}),

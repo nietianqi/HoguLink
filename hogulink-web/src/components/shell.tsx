@@ -24,9 +24,11 @@ import { ct } from '@/lib/care-i18n';
 import { dt } from '@/lib/desktop-i18n';
 import { pc } from '@/lib/pc-consumer-i18n';
 import { ht } from '@/lib/h5-i18n';
+import { chooseLanguageLink, localePath, switchLocale } from '@/lib/locale-model';
+import type { SiteMode } from '@/lib/site-mode';
 import { BrowseReturnLink } from './booking-browse';
 import { visitPreferences, visitSelection, withServiceMode } from '@/lib/visit-model';
-export function Header({ locale }: { locale: Locale }) {
+export function Header({ locale, mode }: { locale: Locale; mode: SiteMode }) {
   const path = usePathname();
   const query = useSearchParams();
   const preferences = visitPreferences({
@@ -50,26 +52,24 @@ export function Header({ locale }: { locale: Locale }) {
   if (/^\/(ja|en|zh-cn)\/(admin|merchant|staff)(\/|$)/.test(path)) return null;
   return (
     <>
-      <div className={`demo-bar ${business ? '' : 'h5-consumer-demo'}`}>
-        <span>
-          <span className="demo-dot" />
-          {t(locale, 'demo')}
-        </span>
-        <nav aria-label="Demo workspaces">
-          <Link href={`/${locale}/merchant`}>
-            {t(locale, 'merchant')}
-            <ArrowUpRight size={11} />
-          </Link>
-          <Link href={`/${locale}/staff`}>
-            {t(locale, 'staff')}
-            <ArrowUpRight size={11} />
-          </Link>
-          <Link href={`/${locale}/admin`}>
-            {t(locale, 'admin')}
-            <ArrowUpRight size={11} />
-          </Link>
-        </nav>
-      </div>
+      {(mode.demo || mode.simulatedPayment) && (
+        <div className={`demo-bar ${business ? '' : 'h5-consumer-demo'}`}>
+          <span>
+            <span className="demo-dot" />
+            {t(locale, mode.demo ? 'demo' : 'trialRun')}
+          </span>
+          {mode.demo && (
+            <nav aria-label="Demo workspaces">
+              {(['merchant', 'staff', 'admin'] as const).map((role) => (
+                <Link key={role} href={`/${locale}/${role}`}>
+                  {t(locale, role)}
+                  <ArrowUpRight size={11} />
+                </Link>
+              ))}
+            </nav>
+          )}
+        </div>
+      )}
       <header
         className={`header wrap ${workspace ? 'workspace-header' : 'customer-header'} ${h5Tab ? 'h5-tab-header' : ''}`}
       >
@@ -204,11 +204,7 @@ export function Header({ locale }: { locale: Locale }) {
             <select
               aria-label="Language"
               value={locale}
-              onChange={(e) =>
-                window.location.assign(
-                  `${path.replace(/^\/(ja|en|zh-cn)(?=\/|$)/, `/${e.target.value}`)}${query.size ? `?${query.toString()}` : ''}`,
-                )
-              }
+              onChange={(e) => switchLocale(path, e.target.value as Locale, query.toString())}
             >
               {locales.map((x) => (
                 <option key={x} value={x}>
@@ -240,8 +236,9 @@ export function Header({ locale }: { locale: Locale }) {
     </>
   );
 }
-export function Footer({ locale }: { locale: Locale }) {
+export function Footer({ locale, mode }: { locale: Locale; mode: SiteMode }) {
   const path = usePathname();
+  const query = useSearchParams();
   if (/^\/(ja|en|zh-cn)\/(admin|merchant|staff)(\/|$)/.test(path)) return null;
   return (
     <footer>
@@ -259,32 +256,35 @@ export function Footer({ locale }: { locale: Locale }) {
           <Link href={`/${locale}/guides/terms`}>{t(locale, 'terms')}</Link>
           <Link href={`/${locale}/shops`}>{t(locale, 'legal')}</Link>
         </div>
-        <details className="mobile-demo-workspaces">
-          <summary>
-            {locale === 'ja'
-              ? 'デモの管理画面'
-              : locale === 'en'
-                ? 'Demo workspaces'
-                : '演示工作台'}
-          </summary>
-          <div>
-            {(['merchant', 'staff', 'admin'] as const).map((role) => (
-              <Link key={role} href={`/${locale}/${role}`}>
-                {t(locale, role)}
-                <ArrowUpRight size={14} />
-              </Link>
-            ))}
-          </div>
-        </details>
+        {mode.demo && (
+          <details className="mobile-demo-workspaces">
+            <summary>
+              {locale === 'ja'
+                ? 'デモの管理画面'
+                : locale === 'en'
+                  ? 'Demo workspaces'
+                  : '演示工作台'}
+            </summary>
+            <div>
+              {(['merchant', 'staff', 'admin'] as const).map((role) => (
+                <Link key={role} href={`/${locale}/${role}`}>
+                  {t(locale, role)}
+                  <ArrowUpRight size={14} />
+                </Link>
+              ))}
+            </div>
+          </details>
+        )}
       </div>
       <div className="wrap footer-bottom">
-        <span>© 2026 HoguLink · Local development preview</span>
+        <span>© 2026 HoguLink{mode.demo ? ' · Local development preview' : ''}</span>
         {/* Real links: the header's language menu needs JavaScript and cannot be followed by crawlers. */}
         <nav className="footer-languages" aria-label="Language">
           {locales.map((x) => (
             <a
               key={x}
-              href={path.replace(/^\/(ja|en|zh-cn)(?=\/|$)/, `/${x}`)}
+              href={localePath(path, x, query.toString())}
+              onClick={(event) => chooseLanguageLink(event.currentTarget, x)}
               hrefLang={localeMap[x].code}
               lang={localeMap[x].code}
               aria-current={x === locale ? 'true' : undefined}

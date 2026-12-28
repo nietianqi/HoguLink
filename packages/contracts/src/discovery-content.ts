@@ -131,7 +131,7 @@ export const discoveryArticles: DiscoveryArticle[] = [
     slug: 'visit-fees-explained',
     category: 'planning',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-26',
     images: ['/images/h5-service-120.png', '/images/h5-booking-care.png'],
     title: text(
       '上门放松的费用怎么算？',
@@ -174,6 +174,14 @@ export const discoveryArticles: DiscoveryArticle[] = [
           '预约时只做支付保障，不会马上扣款。服务结束后由你确认完成，或72小时内没有提出异议时才扣款。店铺受理前取消免费；受理后按预约时显示的取消条件处理。',
           '予約時は与信のみで、すぐには請求しません。サービス終了後にお客様が完了を確認したとき、または72時間異議がないときに請求します。店舗の受付前のキャンセルは無料です。受付後は、予約時に表示されたキャンセル条件に従います。',
           'Booking secures the payment but does not charge you. You are charged after the session, once you confirm it is complete or after 72 hours without a dispute. Cancelling is free until the shop accepts. After that, the cancellation terms shown when you booked apply.',
+        ),
+      },
+      {
+        heading: text('服务中想延长时间', '途中で延長したいとき', 'Adding time during the visit'),
+        text: text(
+          '部分店铺的上门服务可以加时，每30分钟的价格在预约前就能看到。服务进行中，你可以在订单里选择延长30或60分钟，确认加收金额和新的结束时间，技师同意后才生效。技师之后有安排或没有回应时，不会加收。',
+          '出張サービスの延長に対応する店舗では、30分ごとの料金を予約前に確認できます。サービス中に予約画面で30分か60分を選び、加算額と新しい終了予定を確認して依頼します。担当者が承諾したときだけ延長され、難しい場合や回答がない場合は加算されません。',
+          'Some shops let you add time to a home visit, and show the price per 30 minutes before you book. During the visit, choose 30 or 60 more minutes in your booking and check the added amount and new end time. It takes effect only when the therapist accepts. If they have other plans or do not answer, nothing is added.',
         ),
       },
       {

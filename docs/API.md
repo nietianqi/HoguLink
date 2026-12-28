@@ -50,6 +50,22 @@
 
 完成读取新增 `autoConfirmationEligible`；自动验收须有新政策快照，并检查普通售后及安全事件。无新政策快照的旧单仍走人工复核，避免在旧 24 小时截止时间自动记收。
 
+## 公开目录时长与价格（2026-12-27）
+
+- `GET /v1/public/h5/bootstrap` 增加升序去重的 `serviceDurations`（分钟）。它与 `serviceAreas` 都由已上线店铺、已审核的有效项目和有权提供该项目的公开技师共同决定。两组值表示全站供给，具体组合还要查询目录，空档以排班查询为准。
+- `GET /v1/public/h5/therapists?duration=45&area=shinjuku` 接受 30 至 240 分钟的 15 分钟倍数，省略时默认 60。合法但没有项目的时长返回空列表，非法时长如 46 返回 422。到店按已审核门店所在地区筛选，交通费为零。
+- 首页和地区页显示选时前的参考价。技师目录给出最近时段时，对应服务方式的 `modePrices` 和该行 `total` 同时计入时段附加费。最终金额以 `POST /v1/quotes` 为准。
+
+## 服务加时（2026-12-26）
+
+- `PUT /v1/merchant/booking-rules` 新增可选 `extensionRate`：每 30 分钟加时价，500–30000 整数；`0` 表示停止提供，省略保留现值。公开店铺资料的 `bookingRules.extensionRate` 仅在提供时返回，上门报价冻结到 `quote.extensionRate`。
+- `GET /v1/bookings/{id}/extension`：订单参与方可读。返回 `serverNow`、`bookingVersion`、`endsAt`（按实际开始计算的结束时间）、`options[]`（`minutes`、`fee`、`endsAt`、`available`）和最近一次申请 `latest`。
+- `POST /v1/bookings/{id}/extension`，均须带 `version`：
+  - 顾客 `{ action: 'REQUEST', minutes: 30|60, expectedFee }`、`{ action: 'WITHDRAW' }`
+  - 接单技师 `{ action: 'ACCEPT' }`、`{ action: 'DECLINE' }`
+- 错误：409 `EXTENSION_UNAVAILABLE`（未提供、已结束或超过上限）、409 `EXTENSION_PRICE_CHANGED`、409 `SLOT_CONFLICT`（后续有安排）、409 `INVALID_STATE`、402 `PAYMENT_REQUIRED`、409 `VERSION_CONFLICT`（重复提交或订单已更新）。
+- 同意后订单的 `quote.endAt`、`quote.total` 更新，并写入 `quote.extensionMinutes`、`quote.extensionFee`；全部申请记录在 `extensions[]`。时间线动作为 `EXTENSION_REQUESTED|WITHDRAWN|ACCEPTED|DECLINED|EXPIRED`。
+
 ## 业务规则修订（2026-10-26）
 
 - `PUT /v1/merchant/booking-rules` 新增可选 `businessHours`：`{ startMinute, endMinute }`，日本时间、30 的倍数，`startMinute` 0–1410，`endMinute` 30–1440，`endMinute < startMinute` 表示跨午夜，`0–1440` 为全天；起止不能相同。省略保留现有设置。公开店铺 `bookingRules.businessHours` 仅在已配置时出现，未配置按默认 9:00–22:00。
@@ -78,7 +94,7 @@ SOLO 一键受理在写入确认前复用当前派单资格检查，包括有效
 - `PUT /v1/merchant/booking-rules` 新增可选 `timeSurcharges`：`[{ startMinute, endMinute, amount }]`，最多 2 段；分钟为日本时间 0–1439 且为 15 的倍数，`endMinute < startMinute` 表示跨午夜，起止不能相同；`amount` 为 100–20000 的整数；各段不能重叠。省略该字段保留现有附加费，`[]` 删除。保存规则与指名费、取消政策共用 `version`、历史和审计。
 - `GET /v1/public/staff-listings`、`/v1/public/stores/{slug}` 返回的店铺 `bookingRules.timeSurcharges` 仅在已配置时出现。
 - `POST /v1/quotes` 的报价新增可选 `timeSurcharge`（按开始时间计算，已计入 `total`）。订单 `quote` 冻结该字段。
-- `GET /v1/public/h5/therapists` 的行新增可选 `timeSurcharge`：`earliestAt` 落在附加费时段时出现，并已计入 `total` / `compareTotal`；`sort=price` 按扣除附加费后的基础价排序。
+- `GET /v1/public/h5/therapists` 的行新增可选 `timeSurcharge`。当 `earliestAt` 落在附加费时段时，该费用已计入 `total` 和 `compareTotal`。`sort=price` 按展示总价排序后分页。
 
 ## 店铺指名费与取消政策（2026-10-19）
 

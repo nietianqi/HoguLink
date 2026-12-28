@@ -374,6 +374,7 @@ const copy = {
     'Availability is checked again when you book',
   ],
   language: ['界面语言', '表示言語', 'Language'],
+  autoLanguage: ['跟随浏览器', 'ブラウザに合わせる', 'Follow browser'],
   addresses: ['常用地址', '登録住所', 'Addresses'],
   privacy: ['隐私政策', 'プライバシー', 'Privacy'],
   terms: ['服务条款', '利用規約', 'Terms'],

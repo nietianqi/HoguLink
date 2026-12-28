@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { Check, ShieldCheck, ReceiptText, MapPin } from 'lucide-react';
-import type { Locale } from '@hogulink/contracts';
-import type { PublicStore, BookingRules } from '@/lib/api';
+import type { FulfillmentMode, Locale } from '@hogulink/contracts';
+import type { PublicStore } from '@/lib/api';
 import { t } from '@/lib/i18n';
-import { vt, acceptanceHelp, policyText } from '@/lib/visit-i18n';
+import { vt, acceptanceHelp } from '@/lib/visit-i18n';
 import { visitPreferences } from '@/lib/visit-model';
 import { sv } from '@/lib/service-mode-i18n';
 import type { BrowseKind } from '@/lib/booking-browse-model';
@@ -80,42 +80,41 @@ export function VisitNotes({
   locale: l,
   store,
   hotelOnly = false,
-  rules,
-  inStore = false,
-  linkAreas = true,
+  modes,
 }: {
   locale: Locale;
   store: PublicStore;
-  /** Area pages exist only where the shop has someone to send. */
-  linkAreas?: boolean;
+  modes: FulfillmentMode[];
   hotelOnly?: boolean;
-  rules?: BookingRules;
-  inStore?: boolean;
 }) {
   return (
     <section className="detail-section visit-notes" id="visit-info">
       <h2>{vt(l, 'visitInfo')}</h2>
       <div className="visit-note-grid">
-        <div>
-          <MapPin size={21} />
-          <h3>{sv(l, 'modeLocations')}</h3>
-          {store.homeVisitsEnabled !== false && (
-            <>
-              <strong>{sv(l, 'HOME_VISIT')}</strong>
-              <p>
-                <ServedAreas locale={l} areas={store.areas} linked={linkAreas} />
-              </p>
-              <p>{vt(l, hotelOnly ? 'hotelHelp' : 'homeHelp')}</p>
-            </>
-          )}
-          {store.venue?.status === 'APPROVED' && store.venue.enabled && (
-            <>
-              <strong>{sv(l, 'IN_STORE')}</strong>
-              <p>{store.venue.address}</p>
-              <p>{sv(l, 'storeChoice')}</p>
-            </>
-          )}
-        </div>
+        {modes.length > 0 && (
+          <div>
+            <MapPin size={21} />
+            <h3>{sv(l, 'modeLocations')}</h3>
+            {modes.includes('HOME_VISIT') && (
+              <>
+                <strong>{sv(l, 'HOME_VISIT')}</strong>
+                <p>
+                  <ServedAreas locale={l} areas={store.areas} />
+                </p>
+                <p>{vt(l, hotelOnly ? 'hotelHelp' : 'homeHelp')}</p>
+              </>
+            )}
+            {modes.includes('IN_STORE') &&
+              store.venue?.status === 'APPROVED' &&
+              store.venue.enabled && (
+                <>
+                  <strong>{sv(l, 'IN_STORE')}</strong>
+                  <p>{store.venue.address}</p>
+                  <p>{sv(l, 'storeChoice')}</p>
+                </>
+              )}
+          </div>
+        )}
         <div>
           <ShieldCheck size={21} />
           <h3>{vt(l, 'business')}</h3>

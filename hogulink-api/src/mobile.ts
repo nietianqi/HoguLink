@@ -7,6 +7,8 @@ import {
   travelFeeFor,
   fulfillmentMode,
   listingSupports,
+  isServiceDuration,
+  publicMenuSupply,
   venueAvailable,
   type ListingStats,
   type MobileBootstrap,
@@ -23,7 +25,7 @@ const input = z
     area: z.enum(areaKeys).optional(),
     language: z.enum(['ja', 'en', 'zh']).optional(),
     mode: z.enum(['SCHEDULED', 'INSTANT']).default('SCHEDULED'),
-    duration: z.enum(['60', '90', '120']).default('60'),
+    duration: z.string().refine(isServiceDuration).default('60'),
     search: z.string().trim().max(80).default(''),
     sort: z.enum(['recommended', 'price', 'earliest', 'rating', 'distance']).default('recommended'),
     travel: z.enum(['any', 'free']).default('any'),
@@ -36,18 +38,21 @@ const input = z
 
 export async function mobileBootstrap(engine: Engine): Promise<MobileBootstrap> {
   const catalog = await engine.publicCatalog({ fulfillmentMode: 'ALL' });
-  const visibleStores = new Set(catalog.listings.map((listing) => listing.storeId));
+  const supply = publicMenuSupply(catalog);
   return {
     version: 1,
     currency: 'JPY',
     demo: (process.env.APP_MODE ?? 'demo') === 'demo',
     serviceAreas: [
       ...new Set(
-        catalog.stores
-          .filter((s) => visibleStores.has(s.id))
-          .flatMap((s) => [...s.areas, ...(s.venue?.enabled ? [s.venue.area] : [])]),
+        supply.flatMap(({ mode, store }) =>
+          mode === 'IN_STORE' ? [store.venue!.area] : store.areas,
+        ),
       ),
     ].sort(),
+    serviceDurations: [...new Set(supply.map(({ offering }) => offering.durationMinutes))].sort(
+      (a, b) => a - b,
+    ),
     features: {
       coupons: false,
       storedValue: false,
@@ -134,24 +139,27 @@ export async function mobileTherapists(engine: Engine, query: unknown): Promise<
             ...store.bookingRules,
             nominationFee: store.venue.nominationFee,
             areaTransportFees: undefined,
+            extensionRate: undefined,
             timeSurcharges: store.venue.timeSurcharges,
           }
         : store.bookingRules;
     const travel = (o: (typeof catalog.offerings)[number]) =>
       fulfillmentMode(o) === 'IN_STORE' ? 0 : travelFeeFor(o, store.bookingRules, d.area);
-    const variants = catalog.offerings
-      .filter(
-        (o) =>
-          o.storeId === store.id &&
-          listing.offeringIds.includes(o.id) &&
-          listingSupports(listing, fulfillmentMode(o)) &&
-          (fulfillmentMode(o) === 'IN_STORE'
-            ? venueAvailable(store) && d.mode !== 'INSTANT'
-            : store.homeVisitsEnabled !== false) &&
-          o.regulatoryCategory === 'RELAXATION' &&
-          (d.travel !== 'free' || travel(o) === 0) &&
-          o.durationMinutes === Number(d.duration),
-      )
+    const menus = catalog.offerings.filter(
+      (o) =>
+        o.storeId === store.id &&
+        listing.offeringIds.includes(o.id) &&
+        listingSupports(listing, fulfillmentMode(o)) &&
+        (fulfillmentMode(o) === 'IN_STORE'
+          ? venueAvailable(store) &&
+            d.mode !== 'INSTANT' &&
+            (!d.area || store.venue?.area === d.area)
+          : store.homeVisitsEnabled !== false && (!d.area || store.areas.includes(d.area))) &&
+        o.regulatoryCategory === 'RELAXATION' &&
+        (d.travel !== 'free' || travel(o) === 0),
+    );
+    const variants = menus
+      .filter((o) => o.durationMinutes === Number(d.duration))
       .map((o) => ({
         o,
         p: effectiveServicePrice(o, now),
@@ -169,16 +177,7 @@ export async function mobileTherapists(engine: Engine, query: unknown): Promise<
     if (!priced) return [];
     const { o: offering, p, fee: transportFee } = priced;
     // The selected duration's service first, then other services this person offers.
-    const serviceNames = [
-      offering,
-      ...catalog.offerings.filter(
-        (o) =>
-          o.storeId === store.id &&
-          listing.offeringIds.includes(o.id) &&
-          listingSupports(listing, fulfillmentMode(o)) &&
-          o.regulatoryCategory === 'RELAXATION',
-      ),
-    ]
+    const serviceNames = [offering, ...menus]
       .map((o) => o.name)
       .filter((name, i, all) => all.findIndex((x) => x.ja === name.ja) === i)
       .slice(0, 2);
@@ -283,6 +282,11 @@ export async function mobileTherapists(engine: Engine, query: unknown): Promise<
           ? {
               timeSurcharge: surcharge,
               total: item.total + surcharge,
+              modePrices: item.modePrices?.map((price) =>
+                price.mode === fulfillmentMode(item.offering)
+                  ? { ...price, total: item.total + surcharge }
+                  : price,
+              ),
               ...(item.compareTotal !== undefined
                 ? { compareTotal: item.compareTotal + surcharge }
                 : {}),

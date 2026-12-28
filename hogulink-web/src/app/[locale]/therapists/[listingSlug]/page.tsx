@@ -27,6 +27,7 @@ import {
   money,
   surchargeNote,
   areaTravelNote,
+  extensionNote,
 } from '@/lib/i18n';
 import { vt, acceptanceLabel } from '@/lib/visit-i18n';
 import { visitTotal, visitServices, visitPreferences } from '@/lib/visit-model';
@@ -59,10 +60,12 @@ export async function generateMetadata({
   const p = await params,
     l = asLocale(p.locale),
     { catalog, listing, store } = await listingData(p.listingSlug);
+  const prices = providerModePrices(store, catalog.offerings, [listing]);
   return seo(
     l,
     `/therapists/${p.listingSlug}`,
-    therapistCopy(l, listing, store, providerModePrices(store, catalog.offerings, [listing])),
+    therapistCopy(l, listing, store, prices),
+    prices.length > 0,
   );
 }
 export default async function Page({
@@ -81,18 +84,16 @@ export default async function Page({
   const store = catalog.stores.find((s) => s.id === baseStore.id) ?? baseStore;
   const carry = visitPreferences(raw);
   const team = catalog.listings.filter((x) => x.storeId === store.id);
-  const choices = browseServiceChoices(catalog, {
-    ...carry,
-    mode: 'SCHEDULED',
-    fulfillmentMode: 'ALL',
-  }).filter((c) => c.members.some((m) => m.id === listing.id));
+  const choices = browseServiceChoices(
+    { ...catalog, listings: [listing] },
+    {
+      ...carry,
+      mode: 'SCHEDULED',
+      fulfillmentMode: 'ALL',
+    },
+  );
   const offerings = choices.map((c) => c.offering);
-  const priced = choices.map((c) => ({
-    o: c.offering,
-    total: c.total,
-    compareTotal: c.compareTotal,
-    promotionEndsAt: c.promotionEndsAt,
-  }));
+  const priced = choices.flatMap((c) => c.variants);
   const nominationFee =
     store.bookingRules?.nominationFee ?? catalog.bookingRules?.nominationFee ?? 500;
   const travel = (o: (typeof offerings)[number]) => travelFeeFor(o, store.bookingRules, carry.area);
@@ -129,15 +130,7 @@ export default async function Page({
   const bookHref = (offering?: string) =>
     `/${l}/book/${listing.slug}?${new URLSearchParams({ ...carry, ...(offering ? { offering } : {}) })}`;
   const portrait = h5Portrait(listing, catalog.demo);
-  const modes = (['HOME_VISIT', 'IN_STORE'] as const).filter((mode) =>
-    choices.some((choice) =>
-      choice.variants.some(
-        (variant) =>
-          fulfillmentMode(variant.offering) === mode &&
-          variant.members.some((member) => member.id === listing.id),
-      ),
-    ),
-  );
+  const modes = [...new Set(priced.map((v) => fulfillmentMode(v.offering)))];
   const fromTotal = priced.length ? Math.min(...priced.map((x) => x.total)) : undefined;
   return (
     <main id="main" className="wrap page-section detail-page therapist-detail-page">
@@ -147,6 +140,7 @@ export default async function Page({
           listing,
           store,
           priced.map((x) => x.total),
+          modes,
         )}
       />
       <JsonLd
@@ -273,6 +267,9 @@ export default async function Page({
                 {areaTravelNote(l, store.bookingRules.areaTransportFees, store.areas)}
               </p>
             )}
+            {modes.includes('HOME_VISIT') && !!store.bookingRules?.extensionRate && (
+              <p className="detail-muted">{extensionNote(l, store.bookingRules.extensionRate)}</p>
+            )}
             <div className="detail-service-menu">
               {offerings.map((o) => (
                 <Link key={o.id} href={bookHref(o.id)}>
@@ -322,16 +319,10 @@ export default async function Page({
               </div>
               <ArrowUpRight size={20} />
             </Link>
-            {store.venue?.status === 'APPROVED' && store.venue.enabled && (
-              <VenueInfo locale={l} venue={store.venue} />
-            )}
-            <VisitNotes
-              inStore={serviceMode === 'IN_STORE'}
-              locale={l}
-              store={store}
-              hotelOnly={listing.hotelOnly}
-              rules={catalog.bookingRules}
-            />
+            {modes.includes('IN_STORE') &&
+              store.venue?.status === 'APPROVED' &&
+              store.venue.enabled && <VenueInfo locale={l} venue={store.venue} />}
+            <VisitNotes modes={modes} locale={l} store={store} hotelOnly={listing.hotelOnly} />
             <p className="detail-nonmedical">
               <ShieldCheck size={17} />
               {t(l, 'nonMedical')}

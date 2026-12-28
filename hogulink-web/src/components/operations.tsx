@@ -49,6 +49,7 @@ import { CustomerExperiencePanel } from './experience-ui';
 import { ArrivalPanel, CancellationAction } from './quality-workspace';
 import { OrderCarePanel } from './order-care';
 import { CompletionPanel } from './completion-panel';
+import { ExtensionPanel } from './extension-panel';
 import { af } from '@/lib/customer-flow-i18n';
 import { OrderCoordination } from './order-coordination';
 import { ot } from '@/lib/coordination-i18n';
@@ -926,6 +927,12 @@ export function Operations({
                       {customerDecision && !bookingId && customerTools}
                       <div id={`customer-completion-${b.id}`}>
                         <CompletionPanel
+                          locale={l}
+                          booking={b}
+                          role={role}
+                          onUpdated={() => void task(refresh)}
+                        />
+                        <ExtensionPanel
                           locale={l}
                           booking={b}
                           role={role}

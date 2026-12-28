@@ -563,6 +563,7 @@ export class MerchantService {
       const { version: _nextVersion, ...nextPolicy } = policy;
       // Omitted bands keep the current ones; an explicit empty list removes them.
       const bands = data.timeSurcharges ?? prior.timeSurcharges ?? [];
+      const extensionRate = data.extensionRate ?? prior.extensionRate ?? 0;
       ensure(
         !data.areaTransportFees ||
           Object.keys(data.areaTransportFees).every((area) => store.areas.includes(area)),
@@ -578,6 +579,7 @@ export class MerchantService {
         data.templateId === prior.templateId &&
         JSON.stringify(priorPolicy) === JSON.stringify(nextPolicy) &&
         JSON.stringify(bands) === JSON.stringify(prior.timeSurcharges ?? []) &&
+        extensionRate === (prior.extensionRate ?? 0) &&
         JSON.stringify(travel) === JSON.stringify(sorted(prior.areaTransportFees)) &&
         JSON.stringify(hours ?? null) === JSON.stringify(prior.businessHours ?? null)
       )
@@ -588,6 +590,7 @@ export class MerchantService {
         templateId: data.templateId,
         cancellationPolicy: policy,
         ...(bands.length ? { timeSurcharges: bands } : {}),
+        ...(extensionRate ? { extensionRate } : {}),
         ...(Object.keys(travel).length ? { areaTransportFees: travel } : {}),
         ...(hours ? { businessHours: hours } : {}),
       };

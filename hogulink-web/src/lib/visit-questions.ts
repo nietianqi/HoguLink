@@ -51,6 +51,19 @@ export const visitQuestions: { question: Localized; answer: Localized; guide?: s
     guide: 'nomination-and-shop-assignment',
   },
   {
+    question: text(
+      '服务中可以加时吗？',
+      '途中で延長できますか？',
+      'Can I add time during the visit?',
+    ),
+    answer: text(
+      '店铺提供加时、技师也能安排时可以。费用在你确认、技师同意后才会加收。',
+      '延長に対応する店舗で、担当者の都合がつけば可能です。料金は、お客様の確認と担当者の承諾があってから加算されます。',
+      'Yes, if the shop offers it and the therapist is free. The extra cost is added only after you confirm and the therapist accepts.',
+    ),
+    guide: 'visit-fees-explained',
+  },
+  {
     question: text('可以取消吗？', 'キャンセルできますか？', 'Can I cancel?'),
     answer: text(
       '店铺受理前取消免费。受理后，按预约时显示的取消条件处理。',

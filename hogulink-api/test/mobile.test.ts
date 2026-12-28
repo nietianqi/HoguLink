@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Booking, Store, Listing, Offering } from '@hogulink/contracts';
 import { mobileBootstrap, mobileTherapists } from '../src/mobile.js';
+import { seedDemoServices, seedDemoDetails } from '../src/seed.js';
 import { fixture, booking, customer } from './helpers/experience-fixture.js';
 
 test('mobile bootstrap publishes current supported areas and explicitly unavailable capabilities', () =>
@@ -17,11 +18,37 @@ test('mobile bootstrap publishes current supported areas and explicitly unavaila
       promotions: true,
     });
     assert.ok(bootstrap.serviceAreas.includes('shinjuku'));
+    assert.deepEqual(bootstrap.serviceDurations, [60, 90, 120]);
     await e.repo.transaction(async (tx) => {
       for (const listing of await tx.list<Listing>('listings'))
         await tx.put('listings', { ...listing, publicationStatus: 'SUSPENDED' });
     });
     assert.deepEqual((await mobileBootstrap(e)).serviceAreas, []);
+    assert.deepEqual((await mobileBootstrap(e)).serviceDurations, []);
+  }));
+
+test('published lengths, area fees and the first available time agree with the booking quote', () =>
+  fixture(async (e) => {
+    await seedDemoServices(e.repo);
+    await seedDemoDetails(e);
+    assert.deepEqual((await mobileBootstrap(e)).serviceDurations, [45, 60, 75, 90, 105, 120]);
+    for (const duration of ['45', '75', '105']) {
+      const [row] = (await mobileTherapists(e, { area: 'shinjuku', duration })).items;
+      assert.ok(row?.earliestAt);
+      const quote = await e.quote(customer, {
+        listingId: row.listing.id,
+        offeringId: row.offering.id,
+        bookingMode: 'SCHEDULED',
+        nominationType: 'NOMINATED',
+        startAt: row.earliestAt,
+        area: 'shinjuku',
+        requiredLanguage: '',
+      });
+      assert.equal(quote.endAt - quote.startAt, Number(duration) * 60000);
+      assert.equal(quote.total, row.total);
+      assert.equal(quote.total, row.modePrices![0].total);
+    }
+    assert.equal((await mobileTherapists(e, { duration: '30' })).total, 0);
   }));
 
 test('mobile directory combines language, area, duration and multilingual normalized search', () =>
@@ -96,7 +123,10 @@ test('mobile pagination is stable, non-overlapping and rejects reuse under diffe
     );
     for (const query of [
       { language: 'unknown' },
-      { duration: '30' },
+      { duration: '15' },
+      { duration: '44' },
+      { duration: '255' },
+      { duration: '045' },
       { limit: '999' },
       { area: ['shinjuku'] },
       { search: 'a'.repeat(81) },

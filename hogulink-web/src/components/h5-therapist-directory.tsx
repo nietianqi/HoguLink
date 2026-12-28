@@ -24,6 +24,7 @@ import {
   type MobileTherapists,
 } from '@hogulink/contracts';
 import { api, ClientError } from '@/lib/api';
+import { durationOptions } from '@/lib/consumer-model';
 import { areaName, languageNames, money, t } from '@/lib/i18n';
 import { ht } from '@/lib/h5-i18n';
 import {
@@ -75,6 +76,10 @@ export function H5TherapistDirectory({
     [],
   );
   const current: Record<string, string> = { ...q, search };
+  const durations = durationOptions(
+    bootstrap.serviceDurations ?? [60, 90, 120],
+    Number(q.duration),
+  );
   const href = (changes: Record<string, string>) => directoryHref(l, { ...current, ...changes });
   function navigate(values: Record<string, string>) {
     setOpen(false);
@@ -197,7 +202,13 @@ export function H5TherapistDirectory({
               {ht(l, location.state === 'locating' ? 'locating' : 'nearMe')}
             </button>
           )}
-          {[60, 90, ...(expanded ? [120] : [])].map((n) =>
+          {(expanded
+            ? durations
+            : durationOptions(
+                [60, 90].filter((n) => durations.includes(n)),
+                Number(q.duration),
+              )
+          ).map((n) =>
             pill(`${n} ${t(l, 'minutes')}`, { duration: String(n) }, values.duration === String(n)),
           )}
           {pill(
@@ -537,7 +548,7 @@ export function H5TherapistDirectory({
                   value={draft.duration}
                   onChange={(e) => setDraft({ ...draft, duration: e.target.value })}
                 >
-                  {[60, 90, 120].map((n) => (
+                  {durations.map((n) => (
                     <option key={n} value={n}>
                       {n} {t(l, 'minutes')}
                     </option>

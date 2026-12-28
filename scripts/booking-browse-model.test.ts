@@ -16,6 +16,21 @@ import {
 import { chosenServiceMode } from '../hogulink-web/src/lib/service-mode-model';
 import { visitSelection } from '../hogulink-web/src/lib/visit-model';
 
+test('service and therapist links retain every published 15-minute increment, without consent', () => {
+  for (const kind of ['therapists', 'services'] as const) {
+    for (let n = 30; n <= 240; n += 15) {
+      const q = browseListQuery(kind, { duration: String(n), modeConfirmed: '1' });
+      assert.equal(q.duration, String(n));
+      assert.equal(q.modeConfirmed, undefined);
+    }
+    for (const duration of ['15', '31', '241', '060', '9e1', '45.0', ['60']])
+      assert.equal(
+        browseListQuery(kind, { duration }).duration,
+        kind === 'services' ? undefined : '60',
+      );
+  }
+});
+
 test('a date search from the PC home keeps advanced list state without an explicit filter flag', () => {
   const q = browseListQuery('therapists', {
     mode: 'SCHEDULED',

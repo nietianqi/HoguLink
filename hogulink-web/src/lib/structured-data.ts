@@ -51,8 +51,22 @@ export function breadcrumbData(crumbs: Crumb[]): Data {
   };
 }
 
-const served = (l: Locale, store: PublicStore) =>
-  servedAreas(store).map((area) => ({
+export function therapistListData(l: Locale, listings: Listing[]): Data {
+  return {
+    '@context': context,
+    '@type': 'ItemList',
+    numberOfItems: listings.length,
+    itemListElement: listings.map((listing, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: listing.name[l],
+      url: absolute(`/${l}/therapists/${listing.slug}`),
+    })),
+  };
+}
+
+const served = (l: Locale, store: PublicStore, modes: ModePrice['mode'][]) =>
+  servedAreas(store, modes).map((area) => ({
     '@type': 'AdministrativeArea',
     name: `${l === 'en' ? 'Tokyo, ' : l === 'ja' ? '東京都' : '东京都'}${areaName(l, area)}`,
   }));
@@ -63,7 +77,12 @@ const clock = (minute: number) =>
     : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 
 export type ShopOffer = { name: string; minutes: number; total: number };
-export function shopData(l: Locale, store: PublicStore, offers: ShopOffer[]): Data {
+export function shopData(
+  l: Locale,
+  store: PublicStore,
+  offers: ShopOffer[],
+  modes: ModePrice['mode'][],
+): Data {
   const venue = store.venue?.status === 'APPROVED' && store.venue.enabled ? store.venue : undefined;
   const about = store.storefront?.tagline[l] || store.description?.[l];
   const cover = store.storefront?.cover?.url;
@@ -76,7 +95,7 @@ export function shopData(l: Locale, store: PublicStore, offers: ShopOffer[]): Da
     url: absolute(`/${l}/shops/${store.slug}`),
     ...(about ? { description: snippet(about, l) } : {}),
     ...(cover ? { image: absolute(cover) } : {}),
-    areaServed: served(l, store),
+    areaServed: served(l, store, modes),
     ...(venue
       ? {
           address: {
@@ -117,6 +136,7 @@ export function therapistData(
   listing: Listing,
   store: PublicStore,
   totals: number[],
+  modes: ModePrice['mode'][],
 ): Data {
   return {
     '@context': context,
@@ -126,7 +146,7 @@ export function therapistData(
     serviceType: 'Relaxation',
     description: snippet(listing.description[l], l),
     url: absolute(`/${l}/therapists/${listing.slug}`),
-    areaServed: served(l, store),
+    areaServed: served(l, store, modes),
     provider: {
       '@type': 'Organization',
       '@id': absolute(`/shops/${store.slug}#shop`),

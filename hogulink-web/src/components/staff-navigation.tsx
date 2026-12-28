@@ -15,6 +15,7 @@ import type { Listing, Locale, Localized } from '@hogulink/contracts';
 import { ft, staffTabs } from '@/lib/staff-i18n';
 import { so } from '@/lib/staff-operations-i18n';
 import { localeMap, t } from '@/lib/i18n';
+import { switchLocale } from '@/lib/locale-model';
 const icons = { overview: Sparkles, tasks: ListChecks, schedule: CalendarDays, profile: UserRound };
 export function StaffLanguage({ locale: l }: { locale: Locale }) {
   const path = usePathname(),
@@ -25,13 +26,7 @@ export function StaffLanguage({ locale: l }: { locale: Locale }) {
       <select
         aria-label="Language"
         value={l}
-        onChange={(e) =>
-          window.location.assign(
-            path.replace(/^\/(ja|en|zh-cn)(?=\/|$)/, `/${e.target.value}`) +
-              (query.size ? `?${query}` : '') +
-              window.location.hash,
-          )
-        }
+        onChange={(e) => switchLocale(path, e.target.value as Locale, query.toString())}
       >
         {Object.entries(localeMap).map(([key, value]) => (
           <option key={key} value={key}>

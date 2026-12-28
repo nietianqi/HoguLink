@@ -6,8 +6,17 @@ import { pc } from '@/lib/pc-consumer-i18n';
 import { sv } from '@/lib/service-mode-i18n';
 
 /** A desktop entry into the existing directory; a blank mode never selects one for the customer. */
-export function DesktopHomeHero({ locale: l, q }: { locale: Locale; q: Record<string, string> }) {
-  const duration = [60, 90, 120].includes(Number(q.duration)) ? Number(q.duration) : 60;
+export function DesktopHomeHero({
+  locale: l,
+  q,
+  duration,
+  durations,
+}: {
+  locale: Locale;
+  q: Record<string, string>;
+  duration: number;
+  durations: number[];
+}) {
   return (
     <div className="pc-home-intro">
       <section className="pc-home-hero" aria-labelledby="pc-home-title">
@@ -68,7 +77,7 @@ export function DesktopHomeHero({ locale: l, q }: { locale: Locale; q: Record<st
             <span>{pc(l, 'searchDuration')}</span>
             <span className="pc-home-select">
               <select name="duration" defaultValue={duration}>
-                {[60, 90, 120].map((minutes) => (
+                {durations.map((minutes) => (
                   <option key={minutes} value={minutes}>
                     {minutes} {t(l, 'minutes')}
                   </option>

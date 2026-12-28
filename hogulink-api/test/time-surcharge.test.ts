@@ -251,6 +251,7 @@ test('the H5 directory price at the shown slot equals the quote and "lowest tota
     const aoi = page.items.find((row) => row.listing.id === 'listing-aoi')!;
     assert.ok(aoi.earliestAt);
     assert.equal(aoi.timeSurcharge, 1200);
+      assert.equal(aoi.modePrices![0].total, aoi.total);
     const q = await quote(e, aoi.earliestAt!);
     assert.equal(q.total, aoi.total);
     assert.ok(

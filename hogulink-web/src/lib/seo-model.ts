@@ -7,7 +7,24 @@ export const siteUrl = () =>
 
 /** Search engines are let in only by an explicit switch on a public HTTPS address. */
 export function indexingOpen(flag = process.env.SEO_INDEXING_ENABLED, url = siteUrl()) {
-  return flag === 'true' && url.startsWith('https://');
+  if (flag !== 'true') return false;
+  try {
+    const address = new URL(url);
+    const host = address.hostname.replace(/\.$/, '');
+    return (
+      address.protocol === 'https:' &&
+      host.includes('.') &&
+      !/^(?:\d+\.){3}\d+$/.test(host) &&
+      !/\.(?:local|localhost|internal)$/.test(host) &&
+      !address.username &&
+      !address.password &&
+      address.pathname === '/' &&
+      !address.search &&
+      !address.hash
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -51,7 +68,8 @@ export function pageMetadata(
       canonical: `/${locale}${path}`,
       languages: Object.fromEntries([
         ...locales.map((l) => [localeMap[l].code, `/${l}${path}`]),
-        ['x-default', `/ja${path}`],
+        // For readers of other languages; Japanese readers are matched by ja-JP above.
+        ['x-default', `/en${path}`],
       ]),
     },
     robots:

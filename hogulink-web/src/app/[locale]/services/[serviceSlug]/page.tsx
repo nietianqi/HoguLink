@@ -6,11 +6,12 @@ import { GuideLinks } from '@/components/guide-links';
 import { BookingSteps } from '@/components/booking-steps';
 import { PageBreadcrumb } from '@/components/page-breadcrumb';
 import { serverApi, type Catalog } from '@/lib/api';
-import { asLocale, money, t } from '@/lib/i18n';
+import { asLocale } from '@/lib/i18n';
 import { bf } from '@/lib/booking-browse-i18n';
 import { lt } from '@/lib/landing-i18n';
 import { visitQuestions } from '@/lib/visit-questions';
-import { serviceChoices } from '@/lib/consumer-model';
+import { VisitMenu } from '@/components/visit-menu';
+import { visitLanding } from '@/lib/visit-landing';
 import { coveredAreas } from '@/lib/sitemap-model';
 import { pageCopy } from '@/lib/seo-copy';
 import { reviewedPages } from '@/lib/seo-model';
@@ -28,19 +29,8 @@ export default async function Page({ params }: { params: Params }) {
   const p = await params;
   if (p.serviceSlug !== 'relaxation') notFound();
   const l = asLocale(p.locale);
-  const catalog = await serverApi<Catalog>('public/staff-listings?fulfillmentMode=ALL');
-  // One row per menu and length, at the lowest total any shop offers right now.
-  const menu = new Map<string, { name: string; minutes: number; total: number }>();
-  for (const c of serviceChoices(catalog, { fulfillmentMode: 'ALL', sort: 'price' })) {
-    const row = {
-      name: c.offering.name[l],
-      minutes: c.offering.durationMinutes,
-      total: c.total,
-    };
-    const key = `${row.minutes}:${row.name}`;
-    if (!menu.has(key)) menu.set(key, row);
-  }
-  const rows = [...menu.values()].sort((a, b) => a.minutes - b.minutes || a.total - b.total);
+  const all = await serverApi<Catalog>('public/staff-listings?fulfillmentMode=HOME_VISIT');
+  const catalog = visitLanding(all);
   const name =
     l === 'ja'
       ? '出張リラクゼーションとは'
@@ -61,22 +51,7 @@ export default async function Page({ params }: { params: Params }) {
         <h1>{name}</h1>
         <p>{pageCopy(l, 'relaxation').description}</p>
       </div>
-      {!!rows.length && (
-        <section className="landing-menu" aria-labelledby="landing-menu-title">
-          <h2 id="landing-menu-title">{lt(l, 'menu')}</h2>
-          <dl className="landing-facts">
-            {rows.map((row) => (
-              <div key={`${row.minutes}:${row.name}`}>
-                <dt>
-                  {row.name} · {row.minutes} {t(l, 'minutes')}
-                </dt>
-                <dd>{money(l, row.total)}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="landing-note">{lt(l, 'menuNote')}</p>
-        </section>
-      )}
+      <VisitMenu locale={l} choices={catalog.choices} />
       <BookingSteps locale={l} />
       <section className="landing-questions" aria-labelledby="landing-questions-title">
         <h2 id="landing-questions-title">{lt(l, 'questions')}</h2>
@@ -94,12 +69,13 @@ export default async function Page({ params }: { params: Params }) {
           </div>
         ))}
       </section>
-      <h2>{lt(l, 'therapists')}</h2>
+      {!!catalog.listings.length && <h2>{lt(l, 'therapists')}</h2>}
       <div className="therapist-grid">
         {catalog.listings.map((listing) => (
           <TherapistCard
             key={listing.id}
-            demo={catalog.demo}
+            demo={all.demo}
+            offering={catalog.cheapest.get(listing.id)!.offering}
             listing={listing}
             store={catalog.stores.find((x) => x.id === listing.storeId)!}
             offerings={catalog.offerings}

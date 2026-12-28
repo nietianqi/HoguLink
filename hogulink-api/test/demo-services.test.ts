@@ -1,15 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Listing, Offering } from '@hogulink/contracts';
-import { featuredDemoOfferings, seedDemoServices } from '../src/seed.js';
+import type { Listing, Offering, Store } from '@hogulink/contracts';
+import {
+  demoIntroductions,
+  durationDemoOfferings,
+  featuredDemoOfferings,
+  listings,
+  seedDemoDetails,
+  seedDemoServices,
+} from '../src/seed.js';
 import { customer, fixture } from './helpers/experience-fixture.js';
 
 test('additional demo menus have three-language names, authorized members and bookable quoted prices', () =>
   fixture(async (engine) => {
     await seedDemoServices(engine.repo);
     const catalog = await engine.publicCatalog();
-    assert.equal(catalog.offerings.length, 15);
-    for (const sample of featuredDemoOfferings) {
+    assert.equal(catalog.offerings.length, 18);
+    for (const sample of [...featuredDemoOfferings, ...durationDemoOfferings]) {
       const offering = catalog.offerings.find((o) => o.id === sample.id)!;
       assert(offering);
       for (const locale of ['ja', 'en', 'zh-cn'] as const) assert(offering.name[locale].length);
@@ -64,7 +71,7 @@ test('demo expansion is idempotent and preserves changed prices, membership, acc
       store: await tx.get('stores', 'store-nagi'),
       sentinel: await tx.get('demoServiceSentinel', 'existing'),
     }));
-    assert.equal(after.menus.length, 15);
+    assert.equal(after.menus.length, 18);
     assert.equal(after.menus.find((o) => o.id === featuredDemoOfferings[0].id)?.price, 9900);
     assert.equal(after.menus.find((o) => o.id === featuredDemoOfferings[0].id)?.approved, false);
     assert.equal(after.member?.membershipActive, false);
@@ -94,4 +101,88 @@ test('demo expansion does not authorize a moved or inactive member', () =>
     );
     assert(!result.moved?.offeringIds.some((id) => id.includes('-shoulder-')));
     assert.equal(result.inactive?.membershipActive, false);
+  }));
+
+test('upgrading a seeded demo preserves existing services, membership and changed language claims', () =>
+  fixture(async (engine) => {
+    const existing = durationDemoOfferings[0];
+    await engine.repo.transaction(async (tx) => {
+      await tx.put('meta', { id: 'demo-featured-services-v1' });
+      await tx.put('offerings', { ...existing, price: 11100, active: false });
+      const ren = (await tx.get<Listing>('listings', 'listing-ren'))!;
+      await tx.put('listings', { ...ren, languages: ['ja'] });
+    });
+    await seedDemoServices(engine.repo);
+    await seedDemoDetails(engine);
+    const catalog = await engine.publicCatalog();
+    assert.equal(catalog.offerings.length, 11);
+    assert(!catalog.listings.some((x) => x.offeringIds.includes(existing.id)));
+    assert.equal(
+      (await engine.repo.read((tx) => tx.get<Offering>('offerings', existing.id)))!.price,
+      11100,
+    );
+    assert.doesNotMatch(
+      catalog.listings.find((x) => x.id === 'listing-ren')!.description.en,
+      /English/,
+    );
+  }));
+
+test('sample profiles get their own three-language introductions and shops complete price rules', () =>
+  fixture(async (engine) => {
+    await seedDemoDetails(engine);
+    const catalog = await engine.publicCatalog();
+    for (const locale of ['ja', 'en', 'zh-cn'] as const) {
+      const texts = catalog.listings.map((l) => l.description[locale]);
+      assert.equal(new Set(texts).size, listings.length);
+      for (const text of [...texts, ...catalog.stores.map((s) => s.description![locale])])
+        assert.doesNotMatch(
+          text,
+          /マッサージ|massage|按摩|治療|治疗|效果|効果|資格|资格|年の経験|years/i,
+        );
+    }
+    // A stated language must be one the profile really lists.
+    const spoken = { ja: /Japanese/, en: /English/, zh: /Chinese/ };
+    for (const listing of listings)
+      for (const [language, word] of Object.entries(spoken))
+        assert.equal(
+          word.test(demoIntroductions[listing.id].en),
+          listing.languages.includes(language),
+          `${listing.id} ${language}`,
+        );
+    for (const store of catalog.stores) assert.ok(store.bookingRules!.extensionRate! >= 500);
+    const history = await engine.repo.read((tx) => tx.list('bookingRulesHistory'));
+    assert.equal(history.length, 3);
+  }));
+
+test('filling in sample details never replaces what an owner already wrote or priced', () =>
+  fixture(async (engine) => {
+    const own = { ja: '店が書いた紹介', en: 'Written by the shop', 'zh-cn': '店铺自己写的介绍' };
+    await engine.repo.transaction(async (tx) => {
+      const listing = (await tx.get<Listing>('listings', 'listing-ren'))!;
+      await tx.put('listings', { ...listing, description: own });
+      const store = (await tx.get<Store>('stores', 'store-mori'))!;
+      await tx.put('stores', { ...store, description: own });
+    });
+    const owner = {
+      id: 'merchant-nagi',
+      role: 'MERCHANT' as const,
+      storeId: 'store-nagi',
+      verificationLevel: 1 as const,
+    };
+    const rules = await engine.merchant.bookingRules(owner, {
+      version: 0,
+      nominationFee: 800,
+      templateId: 'FLEXIBLE_2H',
+    });
+    await seedDemoDetails(engine);
+    const read = <T>(kind: string, id: string) =>
+      engine.repo.read((tx) => tx.get<T>(kind, id)) as Promise<T>;
+    assert.deepEqual((await read<Listing>('listings', 'listing-ren')).description, own);
+    assert.deepEqual((await read<Store>('stores', 'store-mori')).description, own);
+    assert.deepEqual((await read<Store>('stores', 'store-nagi')).bookingRules, rules);
+    // A second start changes nothing, even after later edits.
+    const sora = await read<Store>('stores', 'store-sora');
+    await engine.repo.transaction((tx) => tx.put('stores', { ...sora, description: undefined }));
+    await seedDemoDetails(engine);
+    assert.equal((await read<Store>('stores', 'store-sora')).description, undefined);
   }));

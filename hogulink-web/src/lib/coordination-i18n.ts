@@ -151,6 +151,27 @@ const words = {
   STAFF_EN_ROUTE: ['技师已出发', 'スタッフが出発', 'Therapist departed'],
   STAFF_ARRIVED: ['技师已到达', 'スタッフが到着', 'Therapist arrived'],
   STAFF_START: ['服务开始', 'サービス開始', 'Service started'],
+  EXTENSION_REQUESTED: ['顾客申请延长服务', 'お客様が延長を依頼', 'Customer asked for more time'],
+  EXTENSION_WITHDRAWN: [
+    '顾客撤回延长申请',
+    'お客様が延長依頼を取り下げ',
+    'Customer withdrew the request',
+  ],
+  EXTENSION_ACCEPTED: [
+    '技师同意延长，结束时间与金额已更新',
+    '延長が決定・終了予定と金額を更新',
+    'Time added; end time and amount updated',
+  ],
+  EXTENSION_DECLINED: [
+    '技师无法延长，未加收费用',
+    '延長できず・加算なし',
+    'Therapist could not stay longer; nothing added',
+  ],
+  EXTENSION_EXPIRED: [
+    '延长申请未获回应，未加收费用',
+    '延長依頼は回答なしで終了・加算なし',
+    'Request ended without an answer; nothing added',
+  ],
   STAFF_COMPLETE: [
     '技师提交服务结束，等待用户确认（未扣款）',
     '担当者が終了申請・お客様確認待ち（未請求）',

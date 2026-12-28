@@ -190,6 +190,26 @@
 .booking-directory .consumer-service-tabs {
   padding-top: 14px;
 }
+.menu-costs {
+  margin-block: 10px;
+  font-size: 14px;
+}
+.menu-costs summary {
+  cursor: pointer;
+  padding-block: 12px;
+  color: var(--green);
+  font-weight: 600;
+}
+.menu-costs p {
+  color: var(--hl-ink-2);
+  font-size: 13px;
+}
+.booking-directory .mobile-duration-tabs,
+.mobile-discovery-tools .mobile-duration-tabs {
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
 .booking-directory .consumer-section-head {
   margin: 16px 0 12px;
 }
@@ -291,7 +311,7 @@
   .booking-browse-locale {
     display: block;
     min-width: 0;
-    width: 56px;
+    width: 72px;
     justify-self: end;
     padding: 7px 0;
     font: 500 11px var(--font-sans);

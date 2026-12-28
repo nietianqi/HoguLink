@@ -19,6 +19,7 @@ import {
   MessagesSquare,
   Star,
 } from 'lucide-react';
+import { switchLocale } from '@/lib/locale-model';
 const icons = {
   overview: LayoutDashboard,
   bookings: ListChecks,
@@ -118,12 +119,7 @@ export function MerchantNavigation({
         <select
           aria-label="Language"
           value={l}
-          onChange={(e) =>
-            window.location.assign(
-              path.replace(/^\/(ja|en|zh-cn)/, `/${e.target.value}`) +
-                (query.size ? `?${query}` : ''),
-            )
-          }
+          onChange={(e) => switchLocale(path, e.target.value as Locale, query.toString())}
         >
           {Object.entries(localeMap).map(([key, v]) => (
             <option key={key} value={key}>

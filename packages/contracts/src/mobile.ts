@@ -5,6 +5,8 @@ export type MobileBootstrap = {
   currency: 'JPY';
   demo: boolean;
   serviceAreas: string[];
+  /** Durations of published menus with a provider, independent of the current result page. */
+  serviceDurations: number[];
   features: {
     coupons: false;
     storedValue: false;

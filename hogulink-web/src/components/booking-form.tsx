@@ -67,6 +67,7 @@ import { chosenServiceMode } from '@/lib/service-mode-model';
 import { browseSource } from '@/lib/booking-browse-model';
 import { BrowseReturnLink } from './booking-browse';
 import { VisitTimePicker } from './visit-time-picker';
+import { onVisitDay } from '@/lib/openings-model';
 import { Photo } from './photo';
 
 export function useSession() {
@@ -249,6 +250,17 @@ function useVisit(props: PlannerProps) {
       cancelled = true;
     };
   }, [key, retry]);
+  useEffect(
+    () =>
+      // A day picked in the week overview implies a scheduled visit; the time is still open.
+      onVisitDay((date) => {
+        setMode('SCHEDULED');
+        setDay(date);
+        setStart('');
+        setSlotChanged(false);
+      }),
+    [],
+  );
   const representative = nomination === 'FREE' ? (members[0] ?? listing) : listing;
   const instantAllowed =
     !inStore &&
@@ -322,7 +334,8 @@ function useVisit(props: PlannerProps) {
       setMode(value === 'IN_STORE' ? 'SCHEDULED' : mode);
       setOfferingId(replacement?.id ?? '');
       setStart('');
-      setDay('');
+      // The first choice keeps a day picked beforehand; a change of mode starts over.
+      if (serviceMode) setDay('');
       setSlotChanged(false);
       setModeChanged(!!serviceMode);
     },
@@ -350,7 +363,7 @@ function useVisit(props: PlannerProps) {
     setArea: (value: string) => {
       if (value !== homeArea) {
         setStart('');
-        setDay('');
+        if (homeArea) setDay('');
         setSlotChanged(false);
       }
       setArea(value);

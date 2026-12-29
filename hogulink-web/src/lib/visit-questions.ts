@@ -30,6 +30,19 @@ export const visitQuestions: { question: Localized; answer: Localized; guide?: s
   },
   {
     question: text(
+      '今天或深夜也能约吗？',
+      '当日や深夜でも予約できますか？',
+      'Can I book for today or late at night?',
+    ),
+    answer: text(
+      '店铺当天有空就可以，最早约1小时后开始；有技师待机时，也可以约即时上门。深夜要看店铺的受理时间。',
+      '空きがあれば当日も予約できます。日時指定は約1時間後から、待機中の担当者がいれば即時予約も可能です。深夜は店舗の受付時間によります。',
+      'Yes, if the shop has time. Scheduled visits can start from about an hour from now, and an instant visit is possible when a therapist is on standby. Late at night depends on the shop’s hours.',
+    ),
+    guide: 'same-day-and-late-night',
+  },
+  {
+    question: text(
       '总价包含哪些费用？',
       '料金には何が含まれますか？',
       'What does the price include?',

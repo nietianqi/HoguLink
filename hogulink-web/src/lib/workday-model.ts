@@ -1,7 +1,13 @@
-import { openReschedule, rescheduleAwaits, type Booking } from '@hogulink/contracts';
+import {
+  openReschedule,
+  rescheduleAwaits,
+  unsettledProposal,
+  type Booking,
+} from '@hogulink/contracts';
 import { needsAttention } from './desktop-model';
 /** Confirmed orders have no step deadline of their own; a request for another time does. */
-const dueAt = (b: Booking) => openReschedule(b)?.respondBy ?? b.deadline;
+const dueAt = (b: Booking) =>
+  openReschedule(b)?.respondBy ?? (unsettledProposal(b) ? b.quote.startAt : b.deadline);
 /** An answer to a new time that is still missing from someone other than the shop. */
 const awaits = (b: Booking, who: 'CUSTOMER' | 'STAFF') => {
   const move = openReschedule(b);

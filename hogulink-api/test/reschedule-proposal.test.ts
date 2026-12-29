@@ -314,3 +314,63 @@ test('the inbox tells the customer that the shop is asking', async () =>
     assert.deepEqual([(await news()).move, (await news()).moveByShop], ['DECLINED', true]);
     assert.equal((await e.booking(shop, b.id)).reschedules![0].note, 'That day does not suit me');
   }));
+
+test('a suggestion that led nowhere stays open for the shop until it confirms the original time', async () =>
+  fixture(async (e, clock) => {
+    const inbox = async () => (await e.engagement.inbox(customer)).items[0];
+    for (const [end, start] of [
+      ['decline', 30],
+      ['expire', 78],
+    ] as const) {
+      const original = await confirmed(e, at(e, start));
+      await assert.rejects(act(e, shop, original, 'KEEP'), code('INVALID_STATE'));
+      let b = await propose(e, original, at(e, start + 5));
+      // Nothing to settle while the suggestion is still waiting.
+      await assert.rejects(act(e, shop, b, 'KEEP'), code('INVALID_STATE'));
+      if (end === 'decline') await act(e, customer, b, 'DECLINE');
+      else {
+        clock.now = b.reschedules![0].respondBy + minute;
+        await e.repo.transaction((tx) => e.sweep(tx));
+      }
+      b = await e.booking(shop, b.id);
+      assert.equal(b.reschedules![0].status, end === 'decline' ? 'DECLINED' : 'EXPIRED');
+      for (const other of [customer, staff])
+        await assert.rejects(act(e, other, b, 'KEEP'), code('FORBIDDEN'));
+      b = await act(e, shop, b, 'KEEP');
+      assert.ok(b.reschedules![0].keptAt);
+      assert.deepEqual(b.quote, original.quote);
+      await assert.rejects(act(e, shop, b, 'KEEP'), code('INVALID_STATE'));
+      const news = await inbox();
+      assert.equal(news.targetId, b.id);
+      assert.equal(news.moveKept, true);
+      const { timeline } = await e.coordination.detail(customer, b.id);
+      assert.equal(timeline.filter((x) => x.action === 'RESCHEDULE_TIME_KEPT').length, 1);
+      const task = staffBookingView(await e.booking(staff, b.id));
+      assert.ok(task.reschedules![0].keptAt);
+    }
+  }));
+
+test('the shop has nothing to settle after taking its suggestion back or asking again', async () =>
+  fixture(async (e) => {
+    let b = await confirmed(e);
+    b = await act(e, shop, await propose(e, b, at(e, 35)), 'WITHDRAW');
+    await assert.rejects(act(e, shop, b, 'KEEP'), code('INVALID_STATE'));
+    b = await act(e, customer, await propose(e, b, at(e, 35)), 'DECLINE');
+    b = await propose(e, await e.booking(shop, b.id), at(e, 36));
+    await assert.rejects(act(e, shop, b, 'KEEP'), code('INVALID_STATE'));
+  }));
+
+test('another therapist who takes the original time settles the suggestion', async () =>
+  fixture(async (e) => {
+    let b = await confirmed(e);
+    b = await act(e, staff, await propose(e, b, at(e, 35)), 'DECLINE', 'I am away that evening.');
+    await e.decline(staff, b.id, b.version, 'I cannot make it that day.');
+    b = await e.booking(shop, b.id);
+    await e.assign(shop, b.id, b.version, 'listing-ren', true);
+    b = await e.booking(customer, b.id);
+    if (b.replacementConsent === 'PENDING') await e.consent(customer, b.id, b.version, true);
+    b = await e.booking(shop, b.id);
+    const ren: Actor = { ...staff, id: 'quality-ren', staffId: 'staff-ren' };
+    await e.ack(ren, b.id, b.version);
+    assert.ok((await e.booking(shop, b.id)).reschedules![0].keptAt);
+  }));

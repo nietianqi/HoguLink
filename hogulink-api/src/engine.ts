@@ -16,6 +16,12 @@ import {
   rescheduleAwaits,
   rescheduleRemaining,
   rescheduleStage,
+  unsettledProposal,
+  FEW_OPENINGS,
+  OPENING_DAYS,
+  japanDate,
+  openingDays,
+  type ShopOpenings,
   travelFeeFor,
   withinBusinessHours,
   withinShifts,
@@ -664,6 +670,8 @@ export class Engine {
     serviceMode: FulfillmentMode = 'HOME_VISIT',
     days = 3,
     customerId = '',
+    /** Stop looking for more start times on a day once this many are found; 0 finds all. */
+    perDay = 0,
   ) {
     const horizonDays = Math.min(MAX_AVAILABILITY_DAYS, Math.max(1, Math.floor(days) || 3));
     return this.read(async (source) => {
@@ -731,6 +739,7 @@ export class Engine {
               this.now() - x.dutyUpdatedAt < 4 * 60 * minute)),
       );
       const values: number[] = [];
+      const found = new Map<string, number>();
       for (
         let value =
           Math.ceil((this.now() + 60 * minute) / ((instant ? 15 : 30) * minute)) *
@@ -739,6 +748,8 @@ export class Engine {
         value < this.now() + (instant ? 76 * minute : horizonDays * 24 * 60 * minute);
         value += 30 * minute
       ) {
+        const date = japanDate(value);
+        if (perDay && (found.get(date) ?? 0) >= perDay) continue;
         const slotQuote = {
           startAt: value,
           endAt: value + offering.durationMinutes * minute,
@@ -792,11 +803,69 @@ export class Engine {
             ))
           ) {
             values.push(value);
+            found.set(date, (found.get(date) ?? 0) + 1);
             break;
           }
       }
-      return { slots: values, timezone: 'Asia/Tokyo', arrivalRangeMinutes: [30, 60] };
+      return {
+        slots: values,
+        timezone: 'Asia/Tokyo',
+        arrivalRangeMinutes: [30, 60],
+        serverNow: this.now(),
+      };
     });
+  }
+  /**
+   * Which of the next days each therapist of a shop can still be booked on, for their shortest
+   * service. Only counts are published: working hours and other appointments stay private.
+   */
+  async openings(storeSlug: string, customerId = ''): Promise<ShopOpenings> {
+    const catalog = await this.publicCatalog({ fulfillmentMode: 'ALL' });
+    const store = catalog.stores.find((x) => x.slug === storeSlug);
+    ensure(store, 'NOT_FOUND', 'Shop not found.', 404);
+    const days = openingDays(this.now());
+    const members: ShopOpenings['members'] = [];
+    for (const listing of catalog.listings.filter((x) => x.storeId === store.id)) {
+      const most = new Map<string, number>();
+      for (const mode of ['HOME_VISIT', 'IN_STORE'] as const) {
+        const offered = catalog.offerings.some(
+          (x) =>
+            x.storeId === store.id &&
+            listing.offeringIds.includes(x.id) &&
+            fulfillmentMode(x) === mode,
+        );
+        if (
+          !offered ||
+          !listingSupports(listing, mode) ||
+          (mode === 'IN_STORE' ? !store.venue : store.homeVisitsEnabled === false)
+        )
+          continue;
+        const { slots } = await this.availability(
+          listing.id,
+          undefined,
+          false,
+          '',
+          'SCHEDULED',
+          '',
+          mode,
+          OPENING_DAYS,
+          customerId,
+          FEW_OPENINGS + 1,
+        );
+        const counts = new Map<string, number>();
+        for (const slot of slots)
+          counts.set(japanDate(slot), (counts.get(japanDate(slot)) ?? 0) + 1);
+        for (const [date, count] of counts) most.set(date, Math.max(most.get(date) ?? 0, count));
+      }
+      members.push({
+        listingId: listing.id,
+        states: days.map((date) => {
+          const count = most.get(date) ?? 0;
+          return count > FEW_OPENINGS ? 'OPEN' : count ? 'FEW' : 'NONE';
+        }),
+      });
+    }
+    return { days, members };
   }
   async quote(actor: Actor, input: unknown) {
     this.role(actor, 'CUSTOMER');
@@ -1962,6 +2031,9 @@ export class Engine {
       }
       b.staffTaskStatus = 'ACKNOWLEDGED';
       b.status = 'CONFIRMED';
+      // Someone else now takes the original time, which settles a suggestion that led nowhere.
+      const proposal = unsettledProposal(b);
+      if (proposal) proposal.keptAt = this.now();
       await this.confirmHold(tx, b);
       return this.save(tx, b, actor, 'STAFF_ACKNOWLEDGED');
     });
@@ -2668,7 +2740,7 @@ export class Engine {
   async rescheduleAction(actor: Actor, bookingId: string, input: unknown) {
     const data = rescheduleInput.parse(input);
     if (data.action === 'REQUEST') this.role(actor, 'CUSTOMER');
-    else if (data.action === 'PROPOSE') this.role(actor, 'MERCHANT');
+    else if (data.action === 'PROPOSE' || data.action === 'KEEP') this.role(actor, 'MERCHANT');
     else if (data.action === 'WITHDRAW') this.role(actor, 'CUSTOMER', 'MERCHANT');
     else this.role(actor, 'CUSTOMER', 'MERCHANT', 'STAFF');
     return this.run(async (tx) => {
@@ -2676,6 +2748,17 @@ export class Engine {
       const now = this.now();
       if (data.action === 'REQUEST' || data.action === 'PROPOSE')
         return this.requestMove(tx, actor, b, data);
+      if (data.action === 'KEEP') {
+        const proposal = unsettledProposal(b);
+        ensure(
+          proposal,
+          'INVALID_STATE',
+          'No suggestion of the shop is waiting to be settled.',
+          409,
+        );
+        proposal.keptAt = now;
+        return this.save(tx, b, actor, 'RESCHEDULE_TIME_KEPT');
+      }
       const open = openReschedule(b);
       ensure(
         open && rescheduleStage(b),

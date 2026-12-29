@@ -80,9 +80,9 @@
 - `POST /v1/bookings/{id}/reschedule`，均须带 `version`：
   - 顾客 `{ action: 'REQUEST', startAt, expectedTotal, expectedFee }`、`{ action: 'WITHDRAW' }`
   - 店铺与接单技师 `{ action: 'ACCEPT' }`、`{ action: 'DECLINE', note }`（`note` 3–300 字；技师的理由只有店铺可见）
-  - 店铺提议 `{ action: 'PROPOSE', startAt, expectedTotal, reason }`（`reason` 3–300 字，顾客和技师可见）、`{ action: 'WITHDRAW' }`；顾客与技师回应 `ACCEPT` 或 `DECLINE`，顾客的 `note` 选填。只有发起方能撤回，发起方不能回应自己的申请（403 `FORBIDDEN`）
+  - 店铺提议 `{ action: 'PROPOSE', startAt, expectedTotal, reason }`（`reason` 3–300 字，顾客和技师可见）、`{ action: 'WITHDRAW' }`、`{ action: 'KEEP' }`（提议被拒绝或超时后，确认按原时间服务，写入 `keptAt`；没有待确认的提议时 409 `INVALID_STATE`）；顾客与技师回应 `ACCEPT` 或 `DECLINE`，顾客的 `note` 选填。只有发起方能撤回，发起方不能回应自己的申请（403 `FORBIDDEN`）
 - 错误：409 `RESCHEDULE_UNAVAILABLE`、`RESCHEDULE_PRICE_CHANGED`、`SLOT_CONFLICT`、`RESOURCE_UNAVAILABLE`、`OUTSIDE_BOOKING_HOURS`、`STAFF_CONDITIONS`、`INVALID_STATE`、`VERSION_CONFLICT`；403 `L3_REQUIRED`、`CUSTOMER_RESTRICTED`；402 `PAYMENT_REQUIRED`；400 `INVALID_TIME`、`REASON_REQUIRED`（格式不符为 422）。顾客账号受限时，店铺只会得到 `STATE` 或 `RESCHEDULE_UNAVAILABLE`，不透露原因。
-- 各方同意后同时更新 `quote.startAt`、`quote.endAt`、`quote.total`；申请记录在 `reschedules[]`（店铺提议的带 `requestedBy: 'MERCHANT'`、`reason`、`customerAgreedAt`），保留的取消费为 `retainedCancellationFee`（取消预览返回 `retainedFee`，技师不可见）。时间线动作为 `RESCHEDULE_REQUESTED|WITHDRAWN|PROPOSED|PROPOSAL_WITHDRAWN|CUSTOMER_AGREED|SHOP_AGREED|STAFF_AGREED|ACCEPTED|DECLINED|EXPIRED`。`GET /v1/customer/inbox` 的预约条目新增可选 `move`（最近一次改期状态）和 `moveByShop`（由店铺提议）。
+- 各方同意后同时更新 `quote.startAt`、`quote.endAt`、`quote.total`；申请记录在 `reschedules[]`（店铺提议的带 `requestedBy: 'MERCHANT'`、`reason`、`customerAgreedAt`），保留的取消费为 `retainedCancellationFee`（取消预览返回 `retainedFee`，技师不可见）。时间线动作为 `RESCHEDULE_REQUESTED|WITHDRAWN|PROPOSED|PROPOSAL_WITHDRAWN|CUSTOMER_AGREED|SHOP_AGREED|STAFF_AGREED|ACCEPTED|DECLINED|EXPIRED|TIME_KEPT`。`GET /v1/customer/inbox` 的预约条目新增可选 `move`（最近一次改期状态）、`moveByShop`（由店铺提议）和 `moveKept`（店铺已确认原时间）。
 
 ## 业务规则修订（2026-10-26）
 
@@ -195,39 +195,40 @@ SOLO 一键受理在写入确认前复用当前派单资格检查，包括有效
 
 所有写请求要求 `Origin` 为配置的 Web 来源。身份来自 HttpOnly 演示会话，忽略前端自称的角色/商户字段。通过 Web 的 `/v1` 同源代理访问即可；原始 API 默认只监听 127.0.0.1:4000。
 
-| 方法       | 路径（省略 /v1）                                            | 说明                                                                                       |
-| ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| GET        | /health                                                     | 运行模式与生产就绪状态                                                                     |
-| POST       | /auth/demo                                                  | role、可选 storeId/staffId；本地演示身份                                                   |
-| GET / POST | /auth/session / /auth/logout                                | 会话查询 / 注销                                                                            |
-| GET        | /public/staff-listings                                      | area、language、mode 筛选                                                                  |
-| GET        | /public/staff-listings/{slug}                               | 展示资料、所属店铺、SKU                                                                    |
-| GET        | /public/staff-listings/{id}/availability                    | 可选 offeringId；包含服务时长和路程缓冲；`days` 1–14（默认 3）；已登录顾客按其安全条件过滤 |
-| GET        | /public/stores/{slug}                                       | 店铺公开主体和服务                                                                         |
-| GET        | /public/stores/{slug}/free-availability                     | offeringId、language；同店可用产能；`days` 与上行相同                                      |
-| POST       | /quotes                                                     | listingId、offeringId、bookingMode、nominationType、startAt、area、requiredLanguage        |
-| POST       | /booking-holds                                              | quoteId；L1、TTL、配额、全局冲突                                                           |
-| GET        | /booking-holds/{holdId}                                     | 本人结算快照和已有支付认证恢复                                                             |
-| POST       | /payments/demo-authorizations                               | holdId、challengePassed；不接受卡号                                                        |
-| POST       | /bookings                                                   | holdId、quoteId、paymentId、address、termsAccepted、policyVersion；必须有 Idempotency-Key  |
-| GET        | /bookings、/bookings/{id}                                   | 当前角色可访问订单；地址按角色/阶段脱敏                                                    |
-| POST       | /customer/bookings/{id}/cancel                              | version；使用冻结政策                                                                      |
-| POST       | /customer/bookings/{id}/payment-guarantee                   | version；预授权失败后在截止前重新认证                                                      |
-| POST       | /customer/bookings/{id}/replacement-consent                 | version、approved                                                                          |
-| GET / POST | /customer/bookings/{id}/messages                            | 读取 / 发送 text                                                                           |
-| POST       | /merchant/bookings/{id}/accept、/reject、/cancel            | version；SOLO 原子确认                                                                     |
-| POST       | /merchant/bookings/{id}/assignments、/replacement-proposals | version、listingId                                                                         |
-| POST       | /merchant/bookings/{id}/refunds                             | version、amount，JPY 整数                                                                  |
-| GET / POST | /merchant/bookings/{id}/messages                            | 本店订单沟通                                                                               |
-| POST       | /merchant/billing/plan-changes                              | plan（演示切换，未收费）                                                                   |
-| POST       | /staff/tasks/{id}/ack                                       | version、即时 arrivalMinutes                                                               |
-| POST       | /staff/tasks/{id}/decline、/withdraw                        | version、reason                                                                            |
-| POST       | /staff/tasks/{id}/events                                    | version、event：EN_ROUTE / ARRIVED / START / COMPLETE                                      |
-| GET / POST | /staff/tasks/{id}/messages                                  | 仅已确认且进行中的本人任务                                                                 |
-| PUT        | /staff/duty-status                                          | onDuty、可选 expectedAt（上次 dutyUpdatedAt）；4 小时待机失效，开始需资格有效              |
-| POST       | /staff/safety-alerts                                        | bookingId、version、type：SOS / SAFETY_TERMINATION                                         |
-| POST       | /admin/enforcement-actions                                  | listingId、suspend、reason；演示内容暂停/恢复                                              |
-| GET        | /dashboard                                                  | 本店账务/事件或平台审计/安全/待投递数                                                      |
+| 方法       | 路径（省略 /v1）                                            | 说明                                                                                                             |
+| ---------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| GET        | /health                                                     | 运行模式与生产就绪状态                                                                                           |
+| POST       | /auth/demo                                                  | role、可选 storeId/staffId；本地演示身份                                                                         |
+| GET / POST | /auth/session / /auth/logout                                | 会话查询 / 注销                                                                                                  |
+| GET        | /public/staff-listings                                      | area、language、mode 筛选                                                                                        |
+| GET        | /public/staff-listings/{slug}                               | 展示资料、所属店铺、SKU                                                                                          |
+| GET        | /public/staff-listings/{id}/availability                    | 可选 offeringId；包含服务时长和路程缓冲；`days` 1–14（默认 3）；已登录顾客按其安全条件过滤                       |
+| GET        | /public/stores/{slug}                                       | 店铺公开主体和服务                                                                                               |
+| GET        | /public/stores/{slug}/openings                              | 今天起 7 天，每位公开技师每天 `OPEN`、`FEW`（1–2 个开始时间）或 `NONE`，按时长最短的项目计算；不含班次和其他预约 |
+| GET        | /public/stores/{slug}/free-availability                     | offeringId、language；同店可用产能；`days` 与上行相同                                                            |
+| POST       | /quotes                                                     | listingId、offeringId、bookingMode、nominationType、startAt、area、requiredLanguage                              |
+| POST       | /booking-holds                                              | quoteId；L1、TTL、配额、全局冲突                                                                                 |
+| GET        | /booking-holds/{holdId}                                     | 本人结算快照和已有支付认证恢复                                                                                   |
+| POST       | /payments/demo-authorizations                               | holdId、challengePassed；不接受卡号                                                                              |
+| POST       | /bookings                                                   | holdId、quoteId、paymentId、address、termsAccepted、policyVersion；必须有 Idempotency-Key                        |
+| GET        | /bookings、/bookings/{id}                                   | 当前角色可访问订单；地址按角色/阶段脱敏                                                                          |
+| POST       | /customer/bookings/{id}/cancel                              | version；使用冻结政策                                                                                            |
+| POST       | /customer/bookings/{id}/payment-guarantee                   | version；预授权失败后在截止前重新认证                                                                            |
+| POST       | /customer/bookings/{id}/replacement-consent                 | version、approved                                                                                                |
+| GET / POST | /customer/bookings/{id}/messages                            | 读取 / 发送 text                                                                                                 |
+| POST       | /merchant/bookings/{id}/accept、/reject、/cancel            | version；SOLO 原子确认                                                                                           |
+| POST       | /merchant/bookings/{id}/assignments、/replacement-proposals | version、listingId                                                                                               |
+| POST       | /merchant/bookings/{id}/refunds                             | version、amount，JPY 整数                                                                                        |
+| GET / POST | /merchant/bookings/{id}/messages                            | 本店订单沟通                                                                                                     |
+| POST       | /merchant/billing/plan-changes                              | plan（演示切换，未收费）                                                                                         |
+| POST       | /staff/tasks/{id}/ack                                       | version、即时 arrivalMinutes                                                                                     |
+| POST       | /staff/tasks/{id}/decline、/withdraw                        | version、reason                                                                                                  |
+| POST       | /staff/tasks/{id}/events                                    | version、event：EN_ROUTE / ARRIVED / START / COMPLETE                                                            |
+| GET / POST | /staff/tasks/{id}/messages                                  | 仅已确认且进行中的本人任务                                                                                       |
+| PUT        | /staff/duty-status                                          | onDuty、可选 expectedAt（上次 dutyUpdatedAt）；4 小时待机失效，开始需资格有效                                    |
+| POST       | /staff/safety-alerts                                        | bookingId、version、type：SOS / SAFETY_TERMINATION                                                               |
+| POST       | /admin/enforcement-actions                                  | listingId、suspend、reason；演示内容暂停/恢复                                                                    |
+| GET        | /dashboard                                                  | 本店账务/事件或平台审计/安全/待投递数                                                                            |
 
 写操作的订单 `version` 不一致返回 409；无身份 401；无权限 403，资源隔离通常返回 404；时段冲突 409；支付保障缺失/失败 402；输入格式 422；频控 429。错误体统一为 `error.code`、`error.message` 和 `requestId`。业务实体使用当前共享 TypeScript 契约中的 camelCase；完整 OpenAPI 生成、snake_case 传输映射和兼容策略尚待固化。
 

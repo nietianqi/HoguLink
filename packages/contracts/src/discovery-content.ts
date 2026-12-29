@@ -250,6 +250,73 @@ export const discoveryArticles: DiscoveryArticle[] = [
     ],
   },
   {
+    slug: 'same-day-and-late-night',
+    category: 'planning',
+    publishedOn: '2026-12-29',
+    updatedOn: '2026-12-29',
+    images: ['/images/h5-relaxation.png', '/images/h5-booking-care.png'],
+    title: text(
+      '当天或深夜预约上门放松，怎么约？',
+      '当日・深夜に出張リラクゼーションを予約するには',
+      'Same-day and late-night relaxation visits in Tokyo',
+    ),
+    summary: text(
+      '当天可以约即时上门或稍后的时段。深夜能不能约，看店铺的受理时间和技师当天的安排。',
+      '当日は、すぐに来てもらう即時予約か、空いている時間を選べます。深夜は、店舗の受付時間とその日の担当者の予定によります。',
+      'For today, book an instant visit or a later open time. Late at night depends on the shop’s hours and who is working.',
+    ),
+    sections: [
+      {
+        heading: text('今天就想约', '今日予約したいとき', 'Booking for today'),
+        text: text(
+          '有两种方式。即时上门由正在待机的技师接单，店铺和技师确认后，预计30到60分钟到达。指定时间则从大约1小时后的时段开始选，每30分钟一档。没有技师待机，或店铺不接即时预约时，只能选指定时间。',
+          '方法は2つあります。即時予約は、待機中の担当者が対応し、店舗と担当者の確定後、30〜60分での到着が目安です。日時指定は、約1時間後から30分単位で空いている時間を選びます。待機中の担当者がいないときや、即時予約を受け付けていない店舗では、日時指定をご利用ください。',
+          'There are two ways. An instant visit goes to a therapist who is on standby, and they usually arrive 30 to 60 minutes after the shop and the therapist confirm. A scheduled visit can start from about an hour from now, in half-hour steps. If nobody is on standby, or the shop does not take instant visits, choose a scheduled time.',
+        ),
+      },
+      {
+        heading: text('多久能知道约上了没有', '予約が確定するまで', 'How soon you know'),
+        text: text(
+          '即时上门，店铺需要在5分钟内回应；24小时内开始的指定时间预约，最多30分钟。店铺没有及时回应时，预约自动结束，不收费用，可以马上换一家。店铺受理后，还要等技师确认，订单里会显示进度。',
+          '即時予約では5分以内、24時間以内に始まる日時指定の予約では最長30分以内に、店舗が回答します。期限までに回答がなければ予約は自動で終了し、費用はかかりません。すぐに別の店舗を予約できます。店舗の受付後は担当者の確認があり、進み具合は予約画面に表示されます。',
+          'The shop has 5 minutes to answer an instant request, and up to 30 minutes for a scheduled visit that starts within 24 hours. If it does not answer in time, the request ends by itself, nothing is charged, and you can try another shop. After the shop accepts, the therapist confirms too. Your booking shows each step.',
+        ),
+      },
+      {
+        heading: text('深夜能不能约', '深夜でも予約できる？', 'Late at night'),
+        text: text(
+          '每家店的受理时间不同，有的只到晚上，有的到凌晨，店铺页会写明。技师页列出近7天可以开始的时间，凌晨的时段算在第二天。有的店铺在深夜加收附加费，选好时间后会单独列出。也有技师在22点到6点之间只接待来过本店的顾客，这些时段不会显示给其他人。',
+          '受付時間は店舗によって異なり、夜までの店舗も、深夜まで受け付ける店舗もあります。時間は店舗ページで確認できます。担当者のページには、今後7日間に開始できる時間が表示されます。0時を過ぎた時間は翌日の欄にあります。深夜の追加料金がある店舗では、時間を選ぶと金額が表示されます。22時から6時までは、その店舗を利用したことがある方だけを受け付ける担当者もいて、その時間はほかの方には表示されません。',
+          'Hours differ by shop. Some stop in the evening and others go on past midnight, as shown on the shop page. Each therapist’s page lists the start times open in the next 7 days, with times after midnight under the following date. Some shops add a late-night surcharge, which is listed once you choose a time. Between 22:00 and 6:00 some therapists visit only customers who have used their shop before, and those times are not shown to others.',
+        ),
+      },
+      {
+        heading: text(
+          '第一次在深夜约到家里',
+          '初めて深夜にご自宅へ呼ぶとき',
+          'Your first late-night visit at home',
+        ),
+        text: text(
+          '第一次使用、开始时间在22点到6点之间、地点又是住宅时，需要先完成身份核验。没有核验的话，可以改到其他时间，或者约到酒店。约到酒店时，请先问清楚夜间是否允许访客进入客房，有些酒店晚上会锁门或需要在前台登记。',
+          '初めてのご利用で、開始が22時から6時まで、場所がご自宅の場合は、本人確認が必要です。本人確認がお済みでなければ、別の時間かホテルをお選びください。ホテルの場合は、夜間も客室に来客を通せるかを先にご確認ください。夜は入口が施錠されるホテルや、フロントでの受付が必要なホテルもあります。',
+          'If you have not had a visit yet, one that starts between 22:00 and 6:00 at a private home needs identity verification first. Without it, choose another time or a hotel. For a hotel, ask beforehand whether visitors may come to your room at night. Some hotels lock their doors or ask visitors to register at the front desk.',
+        ),
+      },
+      {
+        heading: text(
+          '当天预约，取消前先看条件',
+          '当日の予約は、キャンセル条件を先に確認',
+          'Check the cancellation terms first',
+        ),
+        text: text(
+          '店铺受理前取消免费。但当天的预约离开始很近，受理后可能马上进入收费时段。例如免费期到开始24小时前为止的店铺，当天预约一经受理，再取消就要付费。即时上门在技师出发前取消免费，出发后只收交通费；超过约定到达时间15分钟还没到，也可以免费取消。',
+          '店舗の受付前のキャンセルは無料です。ただし当日の予約は開始までの時間が短く、受付後すぐにキャンセル料の対象になることがあります。たとえば、無料の期限が開始24時間前までの店舗では、受付後のキャンセルは有料です。即時予約は、担当者の出発前なら無料、出発後は交通費だけがかかります。約束の到着時刻を15分過ぎても到着しないときも、無料でキャンセルできます。',
+          'Cancelling is free until the shop accepts. A same-day visit starts soon, though, so a fee may apply right after that. If a shop’s free period ends 24 hours before the start, for example, cancelling an accepted same-day visit costs money. An instant visit is free to cancel until the therapist sets out, and costs only the travel fee after that. It is also free if they have not arrived 15 minutes after the promised time.',
+        ),
+      },
+    ],
+  },
+  {
     slug: 'change-or-cancel-a-booking',
     category: 'planning',
     publishedOn: '2026-12-29',

@@ -40,6 +40,7 @@ import { PublicReviews } from '@/components/experience-ui';
 import { StoreFavoriteToggle } from '@/components/engagement-ui';
 import { BookingPreview } from '@/components/booking-form';
 import { ShopTeam } from '@/components/shop-team';
+import { ShopRoster } from '@/components/openings';
 import { shopVisitContext } from '@/lib/discovery-model';
 import { shopCards } from '@/lib/shop-model';
 import { ht } from '@/lib/h5-i18n';
@@ -339,6 +340,7 @@ export default async function Page({
             area={context.carry.area}
             mode="SCHEDULED"
           />
+          {booking && <ShopRoster locale={l} storeSlug={s.slug} team={team} />}
           {booking && (
             <a className="storefront-arranged" href="#reserve">
               {sf(l, 'arranged')}

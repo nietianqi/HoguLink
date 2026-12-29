@@ -240,6 +240,45 @@ test('an outcome of the shop’s suggestion is not described as the customer’s
   }
 });
 
+test('a suggestion that led nowhere stays on the shop’s list until it confirms the time', () => {
+  const ended = (changes: Partial<VisitReschedule> = {}) =>
+    booking({ reschedules: [move({ requestedBy: 'MERCHANT', status: 'DECLINED', ...changes })] });
+  const open = booking({
+    reschedules: [move({ requestedBy: 'MERCHANT', shopAgreedAt: now, customerAgreedAt: now })],
+  });
+  for (const status of ['DECLINED', 'EXPIRED'] as const) {
+    const b = ended({ status });
+    assert.equal(needsAttention(b, 'MERCHANT'), true);
+    assert.equal(needsAttention(b, 'CUSTOMER'), false);
+    assert.equal(needsAttention(b, 'STAFF'), false);
+    assert.equal(nextWork(b), 'moveSettle');
+    assert.equal(merchantBookingStatus('zh-cn', b), '待确认原时间');
+    // The order's own deadline has long passed; none may be shown for this step.
+    assert.equal(workDeadline(b), undefined);
+    // The change from "waiting" to "led nowhere" raises one alert.
+    const before = merchantAttentionKeys([open], now);
+    assert.equal(merchantNewAttention(before, merchantAttentionKeys([b], now)), 1);
+  }
+  for (const b of [
+    ended({ keptAt: now }),
+    ended({ status: 'WITHDRAWN' }),
+    ended({ requestedBy: undefined }),
+    { ...ended(), status: 'CANCELLED' as const },
+  ])
+    assert.equal(needsAttention(b, 'MERCHANT'), false);
+  assert.equal(nextWork(ended({ keptAt: now })), 'visit');
+});
+test('an unsettled suggestion is ranked by the start of the visit', () => {
+  const later = booking({
+    id: 'later',
+    reschedules: [move({ requestedBy: 'MERCHANT', status: 'DECLINED' })],
+  });
+  const soon = booking({ id: 'soon', status: 'REQUESTED', deadline: now + 60_000 });
+  assert.deepEqual(
+    merchantWorkday([later, soon], now).attention.map((b) => b.id),
+    ['soon', 'later'],
+  );
+});
 test('copy fills in every value and unknown errors stay understandable', () => {
   for (const l of ['ja', 'en', 'zh-cn'] as const) {
     assert.ok(mv(l, 'keptFee', { fee: '¥3,300' }).includes('¥3,300'));

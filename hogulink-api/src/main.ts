@@ -12,6 +12,7 @@ import {
   seedDemoMenuDescriptions,
   seedDemoPromotion,
   seedDemoServices,
+  seedDemoShifts,
 } from './seed.js';
 import { seedDemoCommunity } from './community.js';
 import { bootstrapAdmin } from './employees.js';
@@ -31,6 +32,7 @@ if ((process.env.APP_MODE ?? 'demo') === 'demo' && process.env.SEED_DEMO_DATA !=
   await seedDemoServices(repo);
   await seedDemoMenuDescriptions(repo);
   await seedDemoDetails(engine);
+  await seedDemoShifts(engine);
   await seedDemoPromotion(engine);
   await seedDemoCommunity(engine);
 }

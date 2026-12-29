@@ -354,6 +354,19 @@ export function withinShifts(
   }
   return false;
 }
+/** Days shown on public pages: today and the six after it, by the Japanese calendar. */
+export const OPENING_DAYS = 7;
+export const japanDate = (at: number) => new Date(at + 9 * 3_600_000).toISOString().slice(0, 10);
+export const openingDays = (now: number) =>
+  Array.from({ length: OPENING_DAYS }, (_, i) => japanDate(now + i * 86_400_000));
+/** Up to this many start times left on a day counts as few. */
+export const FEW_OPENINGS = 2;
+export type OpeningState = 'OPEN' | 'FEW' | 'NONE';
+/** Per therapist, how bookable each day is. Working hours themselves are never published. */
+export type ShopOpenings = {
+  days: string[];
+  members: { listingId: string; states: OpeningState[] }[];
+};
 export type Quote = {
   fulfillmentMode?: FulfillmentMode;
   venue?: VenueSnapshot;
@@ -469,6 +482,8 @@ export type VisitReschedule = {
   /** A therapist's decline and its reason are shown to the shop only. */
   declinedBy?: 'MERCHANT' | 'STAFF' | 'CUSTOMER';
   note?: string;
+  /** When the shop confirmed the original time after its own suggestion led nowhere. */
+  keptAt?: number;
   resourceId?: string;
 };
 type Reschedulable = Pick<
@@ -484,6 +499,19 @@ export const rescheduleStage = (b: Reschedulable) =>
   !b.checkIn;
 export const openReschedule = (b: Pick<Booking, 'reschedules'>) =>
   b.reschedules?.find((x) => x.status === 'PENDING');
+/**
+ * A suggestion of the shop that led nowhere, until the shop says it can keep the original time.
+ * The shop had a reason to ask, so both it and the customer need this settled.
+ */
+export const unsettledProposal = (b: Reschedulable) => {
+  const last = b.reschedules?.at(-1);
+  return last?.requestedBy === 'MERCHANT' &&
+    ['DECLINED', 'EXPIRED'].includes(last.status) &&
+    !last.keptAt &&
+    rescheduleStage(b)
+    ? last
+    : undefined;
+};
 /** Who still has to agree before the visit moves. */
 export const rescheduleAwaits = (
   move: Pick<

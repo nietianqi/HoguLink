@@ -37,6 +37,16 @@ const wrongArea = await request(
   'public/staff-listings/listing-aoi/availability?offeringId=store-nagi-60&area=outside',
 );
 check(wrongArea.slots.length === 0, 'public availability excludes unsupported areas');
+const openings = await request('public/stores/nagi-tokyo/openings');
+check(
+  openings.days.length === 7 && openings.members.every((x) => x.states.length === 7),
+  'the week overview covers seven days for each therapist',
+);
+check(
+  openings.members.every((x) => Object.keys(x).sort().join() === 'listingId,states'),
+  'the week overview publishes no working hours or appointments',
+);
+await request('public/stores/no-such-shop/openings', undefined, 404);
 check(bootstrap.currency === 'JPY' && bootstrap.version === 1, 'JPY bootstrap contract');
 check(
   bootstrap.features.coupons === false &&

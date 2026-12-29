@@ -364,6 +364,14 @@ check(hint?.move === 'PENDING' && hint.moveByShop, 'The inbox says that the shop
 await reschedule(m, suggested, { action: 'ACCEPT' }, 403);
 suggested = await reschedule(c, suggested, { action: 'DECLINE' });
 check(suggested.quote.startAt === moved.quote.startAt, 'Declining keeps the booked time');
+await reschedule(c, suggested, { action: 'KEEP' }, 403);
+suggested = await reschedule(m, suggested, { action: 'KEEP' });
+check(suggested.reschedules.at(-1).keptAt, 'The shop confirms the original time');
+check(
+  (await call(c, 'customer/inbox')).items.find((x) => x.targetId === moved.id)?.moveKept,
+  'The customer hears that the original time stands',
+);
+await reschedule(m, suggested, { action: 'KEEP' }, 409);
 suggested = await reschedule(m, suggested, suggestion);
 suggested = await reschedule(s, await call(s, `bookings/${moved.id}`), { action: 'ACCEPT' });
 suggested = await reschedule(c, await call(c, `bookings/${moved.id}`), { action: 'ACCEPT' });

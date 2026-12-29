@@ -1,4 +1,4 @@
-import { openReschedule, type Booking } from '@hogulink/contracts';
+import { openReschedule, unsettledProposal, type Booking } from '@hogulink/contracts';
 import type { CoordinationText } from './coordination-i18n';
 /** A terminal cancellation never implies that the visit or customer approval happened. */
 export function workOrderStage(b: Booking): number | null {
@@ -23,13 +23,15 @@ export function nextWork(b: Booking): CoordinationText {
     return 'arrange';
   if (b.staffTaskStatus === 'OFFERED') return 'confirm';
   const move = openReschedule(b);
-  if (!move) return 'visit';
+  if (!move) return unsettledProposal(b) ? 'moveSettle' : 'visit';
   if (move.requestedBy) return 'moveSuggested';
   return move.shopAgreedAt ? 'moveWaiting' : 'moveAsked';
 }
 /** When the current step is due; steps without a deadline return nothing. */
 export function workDeadline(b: Booking): number | undefined {
-  if (['visit', 'closed', 'completionPending', 'completionReview'].includes(nextWork(b)))
+  if (
+    ['visit', 'moveSettle', 'closed', 'completionPending', 'completionReview'].includes(nextWork(b))
+  )
     return undefined;
   if (b.replacementConsent === 'PENDING') return b.replacementDeadline ?? b.deadline;
   return b.status === 'CONFIRMED' ? (openReschedule(b)?.respondBy ?? b.deadline) : b.deadline;

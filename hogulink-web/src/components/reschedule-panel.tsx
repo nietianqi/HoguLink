@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, CalendarClock, LoaderCircle, RefreshCw } from 'lucide-react';
 import {
   openReschedule,
+  unsettledProposal,
   type Booking,
   type Locale,
   type RescheduleView,
@@ -363,6 +364,7 @@ export function ReschedulePanel({
         : 'askedTitle';
   const help = moveHelp(role, suggested, !!mine, settles);
   const freeUntil = freeCancelUntil(b.quote.cancellationPolicy, move.startAt);
+  const unsettled = !!unsettledProposal(b);
   return (
     <section
       className="completion-panel reschedule-panel"
@@ -383,7 +385,11 @@ export function ReschedulePanel({
       {!pending && (
         <p className="completion-intro" role="status">
           {moveStatus(l, move.status, suggested)}
+          {move.keptAt && ` ${mv(l, 'kept')}`}
         </p>
+      )}
+      {unsettled && role !== 'STAFF' && (
+        <p className="completion-intro">{mv(l, role === 'MERCHANT' ? 'settle' : 'settling')}</p>
       )}
       <MoveTimes locale={l} move={move} done={done} />
       {move.reason && (
@@ -507,6 +513,16 @@ export function ReschedulePanel({
               onClick={() => void send({ action: 'WITHDRAW' })}
             >
               {mv(l, suggested ? 'withdrawProposal' : 'withdraw')}
+            </button>
+          )}
+          {unsettled && role === 'MERCHANT' && (
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => void send({ action: 'KEEP' })}
+            >
+              {mv(l, 'keepOriginal')}
             </button>
           )}
           {(role === 'CUSTOMER' || role === 'MERCHANT') &&

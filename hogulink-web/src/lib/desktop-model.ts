@@ -1,4 +1,4 @@
-import { effectiveServicePrice } from '@hogulink/contracts';
+import { effectiveServicePrice, unsettledProposal } from '@hogulink/contracts';
 import type { Booking, Listing, Offering, Role } from '@hogulink/contracts';
 import { rescheduleToAnswer } from './reschedule-model';
 
@@ -45,6 +45,7 @@ export function needsAttention(b: Booking, role: Role): boolean {
     );
   return (
     b.status === 'REQUESTED' ||
+    !!unsettledProposal(b) ||
     (b.replacementConsent === 'PENDING' && !b.proposedListingId) ||
     (b.status === 'AWAITING_COMPLETION' && b.completion?.status !== 'PENDING') ||
     b.noShow?.status === 'REPORTED' ||

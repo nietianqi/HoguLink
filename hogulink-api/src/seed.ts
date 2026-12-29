@@ -4,11 +4,13 @@ import {
   type Actor,
   type Listing,
   type Offering,
+  type ShiftWindow,
   type Store,
   type StoreBookingRulesInput,
 } from '@hogulink/contracts';
 import type { Repository } from './repository.js';
 import type { Engine } from './engine.js';
+import { DomainError } from './errors.js';
 const local = (ja: string, en: string, zh: string) => ({ ja, en, 'zh-cn': zh });
 export const stores: Store[] = [
   {
@@ -572,4 +574,52 @@ export async function seedDemoDetails(engine: Engine) {
   await engine.repo.transaction((tx) =>
     tx.put('meta', { id: 'demo-details-v1', createdAt: engine.now() }),
   );
+}
+
+const hours = (from: number, to: number): ShiftWindow => ({
+  startMinute: from * 60,
+  // 26:00 in the shop's words is 02:00 on the next day.
+  endMinute: (to % 24) * 60,
+});
+const onDays = (days: number[], window: ShiftWindow) =>
+  Array.from({ length: 7 }, (_, day) => (days.includes(day) ? [window] : []));
+/** Working days of the fictional therapists, Sunday first, so that shop pages differ by day. */
+export const demoShifts: Record<string, ShiftWindow[][]> = {
+  'listing-aoi': onDays([2, 3, 4, 5, 6], hours(10, 19)),
+  'listing-ren': onDays([0, 1, 4, 5, 6], hours(15, 26)),
+  'listing-mio': onDays([0, 1, 2, 3, 5], hours(12, 22)),
+  'listing-haru': onDays([0, 2, 3, 4, 5, 6], hours(11, 20)),
+  'listing-yuki': onDays([1, 2, 3, 4, 5], hours(9, 18)),
+  'listing-saki': onDays([0, 3, 4, 5, 6], hours(13, 22)),
+};
+/** Demo-only, once: therapists who set no shifts get sample ones through the normal rules. */
+export async function seedDemoShifts(engine: Engine) {
+  if ((process.env.APP_MODE ?? 'demo') !== 'demo' || process.env.SEED_DEMO_DATA === '0') return;
+  const marker = 'demo-shifts-v1';
+  const waiting = await engine.repo.read(async (tx) => {
+    if (!(await tx.get('meta', 'seed-v1')) || (await tx.get('meta', marker))) return;
+    const current = await tx.list<Listing>('listings');
+    return listings.filter((sample) =>
+      current.some(
+        (x) =>
+          x.id === sample.id &&
+          x.staffId === sample.staffId &&
+          x.storeId === sample.storeId &&
+          x.membershipActive &&
+          !x.shifts,
+      ),
+    );
+  });
+  if (!waiting) return;
+  for (const { id, staffId, storeId } of waiting)
+    try {
+      await engine.staff.saveShifts(
+        { id: staffId, role: 'STAFF', staffId, storeId, verificationLevel: 1 },
+        { version: 0, weekly: demoShifts[id], exceptions: [] },
+      );
+    } catch (e) {
+      // A visit is already booked outside these hours: it stays, and so do the open hours.
+      if (!(e instanceof DomainError) || e.code !== 'SHIFT_HAS_BOOKINGS') throw e;
+    }
+  await engine.repo.transaction((tx) => tx.put('meta', { id: marker, createdAt: engine.now() }));
 }

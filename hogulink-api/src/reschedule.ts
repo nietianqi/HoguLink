@@ -40,6 +40,8 @@ export const rescheduleInput = z.discriminatedUnion('action', [
     .strict(),
   z.object({ action: z.literal('WITHDRAW'), version }).strict(),
   z.object({ action: z.literal('ACCEPT'), version }).strict(),
+  /** The shop's suggestion led nowhere and it can serve at the original time after all. */
+  z.object({ action: z.literal('KEEP'), version }).strict(),
   /** Only a customer may turn a suggestion down without saying why. */
   z.object({ action: z.literal('DECLINE'), version, note: words.optional() }).strict(),
 ]);

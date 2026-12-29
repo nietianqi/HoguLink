@@ -27,7 +27,7 @@ import type {
 } from '@hogulink/contracts';
 import { api } from '@/lib/api';
 import { dateTime, statusText } from '@/lib/i18n';
-import { moveStatus } from '@/lib/reschedule-i18n';
+import { moveStatus, mv } from '@/lib/reschedule-i18n';
 import { caseStatus } from '@/lib/care-i18n';
 import { xt } from '@/lib/discovery-i18n';
 import { qt, qualityError } from '@/lib/quality-i18n';
@@ -499,7 +499,9 @@ export function CustomerInboxPage({
                           ? statusText(l, i.status as Parameters<typeof statusText>[1])
                           : caseStatus(l, i.status as Parameters<typeof caseStatus>[1])}
                       </p>
-                      {i.move && <p>{moveStatus(l, i.move, i.moveByShop)}</p>}
+                      {i.move && (
+                        <p>{i.moveKept ? mv(l, 'kept') : moveStatus(l, i.move, i.moveByShop)}</p>
+                      )}
                       <small>
                         <time dateTime={new Date(i.updatedAt).toISOString()}>
                           {dateTime(l, i.updatedAt)}

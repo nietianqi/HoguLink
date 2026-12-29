@@ -1,9 +1,11 @@
+import { unsettledProposal } from '@hogulink/contracts';
 import type { Booking, Locale, TimeOffRequest } from '@hogulink/contracts';
 import { statusText } from './i18n';
 import { mo } from './merchant-operations-i18n';
 import { rescheduleToAnswer } from './reschedule-model';
 export function merchantBookingStatus(l: Locale, b: Booking) {
   if (rescheduleToAnswer(b, 'MERCHANT')) return mo(l, 'moveAsked');
+  if (unsettledProposal(b)) return mo(l, 'moveSettle');
   return b.status === 'ACCEPTED' && !b.assignedStaffId ? mo(l, 'assign') : statusText(l, b.status);
 }
 import { japanDay, needsAttention } from './desktop-model';

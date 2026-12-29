@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { loadListingStats, type ListingStatsMap } from '@/lib/shop-stats';
 import { ShopStatsNotice } from '@/components/shop-stats-notice';
+import { OpeningDays } from '@/components/openings';
+import { op } from '@/lib/openings-i18n';
 import { serverApi, type Catalog } from '@/lib/api';
 import {
   asLocale,
@@ -249,6 +251,7 @@ export default async function Page({
           </section>
           <nav className="detail-anchor-nav" aria-label={t(l, 'profile')}>
             <a href="#services">{md(l, 'serviceTitle')}</a>
+            {modes.length > 0 && <a href="#openings">{op(l, 'nav')}</a>}
             <a href="#reserve">{t(l, 'book')}</a>
             <a href="#reviews">{ht(l, 'statReviews')}</a>
             <a href="#profile">{vt(l, 'about')}</a>
@@ -293,6 +296,7 @@ export default async function Page({
               ))}
             </div>
           </section>
+          <OpeningDays locale={l} listingId={listing.id} modes={modes} />
           <div className="therapist-reviews" id="reviews">
             <PublicReviews locale={l} listingId={listing.id} />
           </div>

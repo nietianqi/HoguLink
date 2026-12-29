@@ -16,7 +16,7 @@ import { api } from '@/lib/api';
 import { dateTime } from '@/lib/i18n';
 import { caseStatus } from '@/lib/care-i18n';
 import { ot, coordinationError, type CoordinationText } from '@/lib/coordination-i18n';
-import { nextWork } from '@/lib/coordination-model';
+import { nextWork, workDeadline } from '@/lib/coordination-model';
 import { MobileSheet } from './mobile-ui';
 import { gt } from '@/lib/governance-i18n';
 import { bt } from '@/lib/finance-i18n';
@@ -261,17 +261,10 @@ export function OrderCoordination({
               {ot(l, 'proposed')} · {data.proposedName[l]}
             </strong>
           )}
-          {!['visit', 'closed', 'completionPending', 'completionReview'].includes(nextWork(b)) && (
+          {workDeadline(b) !== undefined && (
             <small>
               <Clock3 size={13} />
-              {ot(l, 'deadline')} ·{' '}
-              {dateTime(
-                l,
-                b.replacementConsent === 'PENDING'
-                  ? (b.replacementDeadline ?? b.deadline)
-                  : b.deadline,
-              )}{' '}
-              JST
+              {ot(l, 'deadline')} · {dateTime(l, workDeadline(b)!)} JST
             </small>
           )}
         </div>

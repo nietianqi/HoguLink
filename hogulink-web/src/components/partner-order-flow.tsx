@@ -45,7 +45,12 @@ export function PartnerOrderFlow({
   const stage = workOrderStage(b),
     next = nextWork(b),
     due = workDeadline(b),
-    moving = next === 'moveAsked' || next === 'moveWaiting' || next === 'moveSuggested';
+    moving =
+      next === 'moveAsked' ||
+      next === 'moveWaiting' ||
+      next === 'moveSuggested' ||
+      // Only the shop has something left to do here; the therapist's task goes on as planned.
+      (next === 'moveSettle' && role === 'MERCHANT');
   const event = nextEvent(b);
   const staffLabel: StaffTextKey | undefined = canRespond(b)
     ? 'accept'

@@ -31,6 +31,8 @@ export type InboxItem = {
   move?: import('./index.js').VisitReschedule['status'];
   /** The shop suggested that time, so the customer is the one asked. */
   moveByShop?: boolean;
+  /** The shop confirmed the original time after its suggestion led nowhere. */
+  moveKept?: boolean;
 };
 export type CustomerInbox = {
   items: InboxItem[];

@@ -195,6 +195,23 @@ const words = {
     '还需顾客同意，双方都同意后才会改期。',
   ],
   keep: ['現在の日時のままにする', 'Keep the current time', '保持原时间'],
+  // The suggestion led nowhere: the shop settles whether the original time still works.
+  settle: [
+    '元の日時で対応できるかを確認してください。確認するとお客様と担当者に表示されます。難しい場合は、別の日時の提案、担当者の変更、または店舗都合のキャンセルをお選びください。',
+    'Please confirm whether you can serve at the original time; the customer and the therapist will see it. If you cannot, suggest another time, arrange another therapist or cancel for the shop.',
+    '请确认能否按原时间服务，确认后顾客和技师都会看到。做不到时，可以再提议其他时间、更换技师，或由店铺取消。',
+  ],
+  keepOriginal: ['元の日時で対応する', 'We will serve at the original time', '按原时间服务'],
+  kept: [
+    'お店が元の日時での対応を確認しました。',
+    'The shop confirmed the original time.',
+    '店铺已确认按原时间服务。',
+  ],
+  settling: [
+    '元の日時で対応できるか、お店が確認しています。お店の都合でキャンセルになった場合、キャンセル料はかかりません。',
+    'The shop is checking whether it can keep the original time. If the shop has to cancel, you pay no cancellation fee.',
+    '店铺正在确认能否按原时间服务。如因店铺原因取消，不收取取消费。',
+  ],
   noteCustomer: ['お店への理由（任意）', 'Reason for the shop (optional)', '给店铺的理由（选填）'],
   withdrawProposal: ['提案を取り下げる', 'Withdraw the suggestion', '撤回提议'],
   suggestedReason: ['お店からの理由', 'The shop’s reason', '店铺说明的原因'],

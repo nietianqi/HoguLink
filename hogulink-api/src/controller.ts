@@ -455,6 +455,11 @@ export class ApiController {
             await this.viewingCustomer(req),
           ),
         );
+      match = path.match(/^public\/stores\/([^/]+)\/openings$/);
+      if (match && method === 'GET')
+        return res.json(
+          await this.engine.openings(decodeURIComponent(match[1]), await this.viewingCustomer(req)),
+        );
       match = path.match(/^public\/stores\/([^/]+)\/free-availability$/);
       if (match && method === 'GET') {
         const c = await this.engine.publicCatalog({

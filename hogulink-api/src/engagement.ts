@@ -176,8 +176,13 @@ export class EngagementService {
         updatedAt: Math.max(b.updatedAt, ...incoming.map((m) => m.createdAt)),
         token: hash([id, b.version, incoming.map((m) => m.id)]),
         replies: incoming.length,
-        ...(move && (move.status === 'PENDING' || b.updatedAt - (move.respondedAt ?? 0) < 60_000)
-          ? { move: move.status, ...(move.requestedBy ? { moveByShop: true } : {}) }
+        ...(move &&
+        (move.status === 'PENDING' || b.updatedAt - (move.keptAt ?? move.respondedAt ?? 0) < 60_000)
+          ? {
+              move: move.status,
+              ...(move.requestedBy ? { moveByShop: true } : {}),
+              ...(move.keptAt ? { moveKept: true } : {}),
+            }
           : {}),
       });
     }

@@ -75,6 +75,11 @@ const words = {
     '店舗が提案した日時の回答待ちです。承諾がそろうまで、元の日時のまま準備してください。',
     'The time suggested by the shop awaits answers. Prepare for the original time until everyone agrees.',
   ],
+  moveSettle: [
+    '改期没有达成，店铺需要确认能否按原时间服务；目前请仍按原时间准备。',
+    '日時変更は成立しませんでした。元の日時で対応できるか、店舗の確認が必要です。今は元の日時のまま準備してください。',
+    'The time was not changed. The shop needs to confirm the original time; prepare for it for now.',
+  ],
   moveSuggestedStaff: [
     '店铺提议改期，请核对新时间后回应；未回应则保持原时间。',
     '店舗から日時変更の提案があります。新しい日時を確認して回答してください。回答がなければ元の日時のままです。',
@@ -237,6 +242,11 @@ const words = {
     '改期申请未获回应，保持原时间',
     '日時変更の依頼は回答なしで終了・元の日時のまま',
     'Request ended without an answer; the original time stays',
+  ],
+  RESCHEDULE_TIME_KEPT: [
+    '店铺确认按原时间服务',
+    '店舗が元の日時での対応を確認',
+    'Shop confirmed the original time',
   ],
   STAFF_COMPLETE: [
     '技师提交服务结束，等待用户确认（未扣款）',

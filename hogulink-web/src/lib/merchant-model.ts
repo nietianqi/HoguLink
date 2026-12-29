@@ -1,7 +1,9 @@
 import type { Booking, Locale, TimeOffRequest } from '@hogulink/contracts';
 import { statusText } from './i18n';
 import { mo } from './merchant-operations-i18n';
+import { rescheduleToAnswer } from './reschedule-model';
 export function merchantBookingStatus(l: Locale, b: Booking) {
+  if (rescheduleToAnswer(b, 'MERCHANT')) return mo(l, 'moveAsked');
   return b.status === 'ACCEPTED' && !b.assignedStaffId ? mo(l, 'assign') : statusText(l, b.status);
 }
 import { japanDay, needsAttention } from './desktop-model';
@@ -11,7 +13,7 @@ export function merchantAttentionKeys(bookings: Booking[], now = Date.now()) {
       .filter((b) => needsAttention(b, 'MERCHANT'))
       .map(
         (b) =>
-          `${b.id}:${b.status}:${b.staffTaskStatus}:${b.replacementConsent}:${['REQUESTED', 'ACCEPTED'].includes(b.status) && b.deadline > now && b.deadline - now <= 300000 ? 'due' : 'open'}`,
+          `${b.id}:${b.status}:${b.staffTaskStatus}:${b.replacementConsent}:${rescheduleToAnswer(b, 'MERCHANT')?.id ?? ''}:${['REQUESTED', 'ACCEPTED'].includes(b.status) && b.deadline > now && b.deadline - now <= 300000 ? 'due' : 'open'}`,
       ),
   );
 }

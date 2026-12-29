@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { ArrowDownRight, CalendarDays, MapPin } from 'lucide-react';
 import type { Booking, Locale } from '@hogulink/contracts';
 import { areaName, dateTime, t } from '@/lib/i18n';
-import { nextWork, workOrderStage } from '@/lib/coordination-model';
+import { nextWork, workDeadline, workOrderStage } from '@/lib/coordination-model';
+import { rescheduleToAnswer } from '@/lib/reschedule-model';
 import { ot } from '@/lib/coordination-i18n';
 import { pf } from '@/lib/partner-flow-i18n';
 import { ar } from '@/lib/acceptance-i18n';
@@ -42,7 +43,9 @@ export function PartnerOrderFlow({
   role: 'MERCHANT' | 'STAFF';
 }) {
   const stage = workOrderStage(b),
-    next = nextWork(b);
+    next = nextWork(b),
+    due = workDeadline(b),
+    moving = next === 'moveAsked' || next === 'moveWaiting';
   const event = nextEvent(b);
   const staffLabel: StaffTextKey | undefined = canRespond(b)
     ? 'accept'
@@ -92,13 +95,15 @@ export function PartnerOrderFlow({
         <div className="partner-order-next">
           <span>{pf(l, 'current')}</span>
           <strong>
-            {role === 'STAFF' && staffLabel
-              ? ft(l, staffLabel)
-              : stage === null
-                ? pf(l, 'cancelled')
-                : b.quote.fulfillmentMode === 'IN_STORE' && next === 'visit'
-                  ? sv(l, b.checkIn ? 'readyToStart' : 'waitCheckIn')
-                  : ot(l, next)}
+            {moving
+              ? ot(l, rescheduleToAnswer(b, role) ? 'moveAsked' : 'moveWaiting')
+              : role === 'STAFF' && staffLabel
+                ? ft(l, staffLabel)
+                : stage === null
+                  ? pf(l, 'cancelled')
+                  : b.quote.fulfillmentMode === 'IN_STORE' && next === 'visit'
+                    ? sv(l, b.checkIn ? 'readyToStart' : 'waitCheckIn')
+                    : ot(l, next)}
           </strong>
         </div>
         {stage !== null && (
@@ -119,16 +124,9 @@ export function PartnerOrderFlow({
             ))}
           </ol>
         )}
-        {!['visit', 'closed', 'completionPending', 'completionReview'].includes(next) && (
+        {due !== undefined && (
           <p className="partner-order-deadline">
-            {ot(l, 'deadline')} ·{' '}
-            {dateTime(
-              l,
-              b.replacementConsent === 'PENDING'
-                ? (b.replacementDeadline ?? b.deadline)
-                : b.deadline,
-            )}{' '}
-            JST
+            {ot(l, 'deadline')} · {dateTime(l, due)} JST
           </p>
         )}
       </header>

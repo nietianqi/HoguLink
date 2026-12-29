@@ -24,7 +24,7 @@ export const extensionInput = z.discriminatedUnion('action', [
   z.object({ action: z.literal('DECLINE'), version }).strict(),
 ]);
 
-/** Extra amounts authorized for one order, kept beside the first authorization. */
+/** Extra amounts authorized for one order (added time, a dearer start), beside the first one. */
 export type PaymentAddition = {
   id: string;
   amount: number;
@@ -61,8 +61,12 @@ export async function closeExtension(
   if (!open) return;
   open.status = status;
   open.respondedAt = now;
+  await voidAddition(tx, b, open.id);
+}
+/** Releases the extra authorization of a request that was not agreed. */
+export async function voidAddition(tx: Records, b: Booking, additionId: string) {
   const p = await tx.get<{ id: string; additions?: PaymentAddition[] }>('payments', b.paymentId);
-  const added = p?.additions?.find((x) => x.id === open.id);
+  const added = p?.additions?.find((x) => x.id === additionId);
   if (p && added) {
     added.status = 'VOIDED';
     await tx.put('payments', p);

@@ -420,6 +420,81 @@ export type VisitExtensionView = {
   options: { minutes: number; fee: number; endsAt: number; available: boolean }[];
   latest?: VisitExtension;
 };
+/** Rules for moving a confirmed, not yet departed visit to another time. */
+export const RESCHEDULE_RULES = {
+  /** Both the booked start and the new one must be at least this far away. */
+  leadMinutes: 120,
+  /** The furthest new start, the same limit as a new booking. */
+  horizonDays: 30,
+  maxAccepted: 2,
+  maxRequests: 5,
+  /** Time to answer: the short window applies when the earlier start is within a day. */
+  respondMinutes: 240,
+  sameDayRespondMinutes: 30,
+  /** Every answer is due before the therapist may depart for the earlier start. */
+  respondBeforeStartMinutes: 90,
+} as const;
+/** One request to move the visit; nothing on the order changes until both sides agree. */
+export type VisitReschedule = {
+  id: string;
+  /** CLOSED: the order was cancelled or rearranged before everyone answered. */
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED' | 'CLOSED';
+  startAt: number;
+  endAt: number;
+  /** The time surcharge and total for the new start, frozen when the customer agreed to them. */
+  timeSurcharge: number;
+  total: number;
+  previousStartAt: number;
+  previousEndAt: number;
+  previousTotal: number;
+  /** Cancellation fee already due when the customer asked; hidden from the therapist. */
+  retainedFee?: number;
+  requestedAt: number;
+  respondBy: number;
+  respondedAt?: number;
+  shopAgreedAt?: number;
+  staffAgreedAt?: number;
+  /** A therapist's decline and its reason are shown to the shop only. */
+  declinedBy?: 'MERCHANT' | 'STAFF';
+  note?: string;
+  resourceId?: string;
+};
+type Reschedulable = Pick<
+  Booking,
+  'status' | 'staffTaskStatus' | 'replacementConsent' | 'checkIn' | 'reschedules'
+> & { quote: Pick<Quote, 'bookingMode'> };
+/** Confirmed by the shop and the therapist, scheduled, and nobody is on the way or checked in. */
+export const rescheduleStage = (b: Reschedulable) =>
+  b.status === 'CONFIRMED' &&
+  b.staffTaskStatus === 'ACKNOWLEDGED' &&
+  b.replacementConsent !== 'PENDING' &&
+  b.quote.bookingMode === 'SCHEDULED' &&
+  !b.checkIn;
+export const openReschedule = (b: Pick<Booking, 'reschedules'>) =>
+  b.reschedules?.find((x) => x.status === 'PENDING');
+/** Moves still possible; every request also counts towards its own limit. */
+export const rescheduleRemaining = (b: Pick<Booking, 'reschedules'>) =>
+  Math.max(
+    0,
+    Math.min(
+      RESCHEDULE_RULES.maxAccepted -
+        (b.reschedules ?? []).filter((x) => x.status === 'ACCEPTED').length,
+      RESCHEDULE_RULES.maxRequests - (b.reschedules?.length ?? 0),
+    ),
+  );
+export type RescheduleBlock =
+  'STATE' | 'TOO_LATE' | 'PENDING' | 'LIMIT' | 'PAYMENT' | 'UNAVAILABLE';
+export type RescheduleView = {
+  serverNow: number;
+  bookingVersion: number;
+  /** Why this order cannot be moved now; absent when it can. */
+  blocked?: RescheduleBlock;
+  remaining: number;
+  /** Cancellation fee due now. It stays on the order when the visit is moved. */
+  currentFee: number;
+  nextFee?: { at: number; amount: number };
+  slots: { startAt: number; endAt: number; timeSurcharge: number; total: number }[];
+};
 export type Hold = {
   resourceId?: string;
   id: string;
@@ -488,6 +563,10 @@ export type Booking = {
   startedAt?: number;
   /** Requests to lengthen the visit, oldest first. */
   extensions?: VisitExtension[];
+  /** Requests to move the visit to another time, oldest first. */
+  reschedules?: VisitReschedule[];
+  /** Kept from before a move: a later customer cancellation or no-show costs at least this. */
+  retainedCancellationFee?: number;
   completedAt?: number;
   completion?: {
     status: 'PENDING' | 'DISPUTED' | 'TIMED_OUT' | 'PAYMENT_REVIEW' | 'CONFIRMED' | 'VOIDED';

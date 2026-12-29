@@ -50,10 +50,11 @@ import { ArrivalPanel, CancellationAction } from './quality-workspace';
 import { OrderCarePanel } from './order-care';
 import { CompletionPanel } from './completion-panel';
 import { ExtensionPanel } from './extension-panel';
+import { RescheduleAction, ReschedulePanel } from './reschedule-panel';
 import { af } from '@/lib/customer-flow-i18n';
 import { OrderCoordination } from './order-coordination';
 import { ot } from '@/lib/coordination-i18n';
-import { nextWork } from '@/lib/coordination-model';
+import { nextWork, workDeadline } from '@/lib/coordination-model';
 import { wt } from '@/lib/workday-i18n';
 import { xt as discoveryText } from '@/lib/discovery-i18n';
 import { WorkdayTools } from './workday-tools';
@@ -300,6 +301,7 @@ export function Operations({
           `customer-completion-${bookingId}`,
           `customer-replacement-${bookingId}`,
           `customer-guarantee-${bookingId}`,
+          `reschedule-${bookingId}`,
         ].includes(id)
       )
         return;
@@ -821,6 +823,12 @@ export function Operations({
                       {role === 'MERCHANT' && (
                         <PartnerOrderFlow locale={l} booking={b} role="MERCHANT" />
                       )}
+                      <ReschedulePanel
+                        locale={l}
+                        booking={b}
+                        role={role}
+                        onUpdated={() => void task(refresh)}
+                      />
                       {role === 'MERCHANT' && (
                         <section
                           className="merchant-dispatch-panel"
@@ -1014,13 +1022,8 @@ export function Operations({
                           )}
                           <p className="muted">
                             {active &&
-                              ![
-                                'visit',
-                                'closed',
-                                'completionPending',
-                                'completionReview',
-                              ].includes(nextWork(b)) &&
-                              `${dateTime(l, b.replacementConsent === 'PENDING' ? (b.replacementDeadline ?? b.deadline) : b.deadline)} · `}
+                              workDeadline(b) !== undefined &&
+                              `${dateTime(l, workDeadline(b)!)} · `}
                             {active
                               ? role === 'CUSTOMER'
                                 ? pc(l, customerNextStep(b).key)
@@ -1096,6 +1099,13 @@ export function Operations({
                           >
                             {ct(l, role === 'STAFF' ? 'privateFeedback' : 'create')}
                           </Link>
+                        )}
+                        {role === 'CUSTOMER' && active && (
+                          <RescheduleAction
+                            locale={l}
+                            booking={b}
+                            onUpdated={() => void task(refresh)}
+                          />
                         )}
                         {role === 'CUSTOMER' && active && (
                           <CancellationAction

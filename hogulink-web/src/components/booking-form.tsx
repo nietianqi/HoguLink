@@ -60,12 +60,13 @@ import { PriceLines } from './catalog';
 import { MobilePriceDock } from './mobile-ui';
 import { mt } from '@/lib/mobile-i18n';
 import { qt } from '@/lib/quality-i18n';
-import { visibleVisitTimes, visitTimeRange } from '@/lib/booking-presentation';
+import { visitTimeRange } from '@/lib/booking-presentation';
 import { ServiceModePicker, VenueInfo } from './service-mode';
 import { sv } from '@/lib/service-mode-i18n';
 import { chosenServiceMode } from '@/lib/service-mode-model';
 import { browseSource } from '@/lib/booking-browse-model';
 import { BrowseReturnLink } from './booking-browse';
+import { VisitTimePicker } from './visit-time-picker';
 import { Photo } from './photo';
 
 export function useSession() {
@@ -516,17 +517,6 @@ function VisitLocationFields({ visit: v }: { visit: Visit }) {
 }
 function AvailabilityPicker({ visit: v, compact = false }: { visit: Visit; compact?: boolean }) {
   const l = v.locale;
-  const [expanded, setExpanded] = useState(false);
-  const days = [...new Set(v.slots.map(japanDay))];
-  const day = days.includes(v.day) ? v.day : days[0];
-  const times = v.slots.filter((slot) => japanDay(slot) === day);
-  const time = (slot: number) =>
-    new Intl.DateTimeFormat(l, {
-      timeZone: 'Asia/Tokyo',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(slot);
   if (!v.offering)
     return <p className="notice">{vt(l, v.options.length ? 'selectSession' : 'noService')}</p>;
   if (!v.area) return <p className="notice">{pc(l, 'areaFirst')}</p>;
@@ -578,67 +568,19 @@ function AvailabilityPicker({ visit: v, compact = false }: { visit: Visit; compa
           </div>
         </div>
       ) : (
-        <>
-          <div
-            className="visit-day-picker"
-            style={{ gridTemplateColumns: `repeat(${days.length},minmax(64px,1fr))` }}
-            role="group"
-            aria-label={vt(l, 'selectTime')}
-          >
-            {days.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={day === d}
-                onClick={() => {
-                  if (day !== d) {
-                    v.setDay(d);
-                    v.setStart('');
-                    setExpanded(false);
-                  }
-                }}
-              >
-                <span>
-                  {new Intl.DateTimeFormat(l, { timeZone: 'Asia/Tokyo', weekday: 'short' }).format(
-                    new Date(d + 'T12:00:00+09:00'),
-                  )}
-                </span>
-                <strong>
-                  {new Intl.DateTimeFormat(l, {
-                    timeZone: 'Asia/Tokyo',
-                    month: 'numeric',
-                    day: 'numeric',
-                  }).format(new Date(d + 'T12:00:00+09:00'))}
-                </strong>
-                <small>
-                  {v.slots.filter((x) => japanDay(x) === d).length}{' '}
-                  {l === 'en' ? 'times' : l === 'ja' ? '枠' : '个时段'}
-                </small>
-              </button>
-            ))}
-          </div>
-          <div
-            className={`visit-time-picker ${compact ? 'compact' : ''}`}
-            role="group"
-            aria-label={vt(l, 'selectTime')}
-          >
-            {visibleVisitTimes(times, Number(v.start), expanded, compact ? 8 : 12).map((slot) => (
-              <button
-                type="button"
-                key={slot}
-                aria-pressed={v.start === String(slot)}
-                onClick={() => v.setStart(String(slot))}
-              >
-                {time(slot)}
-              </button>
-            ))}
-          </div>
-          {times.length > (compact ? 8 : 12) && (
-            <button type="button" className="show-times" onClick={() => setExpanded((n) => !n)}>
-              {vt(l, expanded ? 'fewerTimes' : 'moreTimes')}
-            </button>
-          )}
-        </>
+        <VisitTimePicker
+          key={v.offering.id}
+          locale={l}
+          slots={v.slots}
+          day={v.day}
+          start={Number(v.start)}
+          compact={compact}
+          onDay={(day) => {
+            v.setDay(day);
+            v.setStart('');
+          }}
+          onStart={(start) => v.setStart(String(start))}
+        />
       )}
       {v.slotChanged && (
         <p className="selection-warning" role="status">

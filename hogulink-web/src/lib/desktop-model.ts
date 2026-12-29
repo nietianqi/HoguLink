@@ -1,5 +1,6 @@
 import { effectiveServicePrice } from '@hogulink/contracts';
 import type { Booking, Listing, Offering, Role } from '@hogulink/contracts';
+import { rescheduleToAnswer } from './reschedule-model';
 
 export function japanDay(time: number): string {
   return new Date(time + 9 * 3600_000).toISOString().slice(0, 10);
@@ -35,6 +36,7 @@ export function needsAttention(b: Booking, role: Role): boolean {
       b.status === 'AWAITING_COMPLETION' ||
       (b.replacementConsent === 'PENDING' && !!b.proposedListingId)
     );
+  if (rescheduleToAnswer(b, role)) return true;
   if (role === 'STAFF')
     return (
       ['ACCEPTED', 'CONFIRMED'].includes(b.status) &&

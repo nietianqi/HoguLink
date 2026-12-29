@@ -1,4 +1,4 @@
-import type { Booking } from '@hogulink/contracts';
+import { openReschedule, type Booking } from '@hogulink/contracts';
 import type { PcConsumerText } from './pc-consumer-i18n';
 
 /** Customer wording uses fulfillment and parallel decisions, never the staff's task instructions. */
@@ -46,6 +46,14 @@ export function customerNextStep(b: Booking): {
       deadline: b.deadline,
       target: overview,
       action: 'viewService',
+    };
+  const move = openReschedule(b);
+  if (move)
+    return {
+      key: 'rescheduling',
+      deadline: move.respondBy,
+      target: `#reschedule-${b.id}`,
+      action: 'viewReschedule',
     };
   if (b.quote.fulfillmentMode === 'IN_STORE')
     return {

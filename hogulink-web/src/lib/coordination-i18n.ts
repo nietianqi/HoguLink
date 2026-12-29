@@ -60,6 +60,16 @@ const words = {
     '出発・到着・開始・完了の順に記録します。',
     'Record departure, arrival, start and completion in order.',
   ],
+  moveAsked: [
+    '顾客申请改期，请核对新时间后回应；未回应则保持原时间。',
+    'お客様から日時変更の依頼があります。新しい日時を確認して回答してください。回答がなければ元の日時のままです。',
+    'The customer asks for another time. Check it and answer; without an answer the original time stays.',
+  ],
+  moveWaiting: [
+    '改期申请正在等待另一方回应，目前仍按原时间准备。',
+    '日時変更はもう一方の回答待ちです。今は元の日時のまま準備してください。',
+    'The change of time awaits the other side. Prepare for the original time for now.',
+  ],
   closed: [
     '预约已结束，售后与退款继续从原订单处理。',
     '予約終了後も、この予約で相談・返金を扱います。',
@@ -171,6 +181,41 @@ const words = {
     '延长申请未获回应，未加收费用',
     '延長依頼は回答なしで終了・加算なし',
     'Request ended without an answer; nothing added',
+  ],
+  RESCHEDULE_REQUESTED: [
+    '顾客申请改期',
+    'お客様が日時変更を依頼',
+    'Customer asked to change the time',
+  ],
+  RESCHEDULE_WITHDRAWN: [
+    '顾客撤回改期申请，保持原时间',
+    'お客様が日時変更の依頼を取り下げ・元の日時のまま',
+    'Customer withdrew the request; the original time stays',
+  ],
+  RESCHEDULE_SHOP_AGREED: [
+    '店铺同意改期，等待技师回应',
+    '店舗が日時変更を承諾・担当者の回答待ち',
+    'Shop agreed to the new time; awaiting the therapist',
+  ],
+  RESCHEDULE_STAFF_AGREED: [
+    '技师同意改期，等待店铺回应',
+    '担当者が日時変更を承諾・店舗の回答待ち',
+    'Therapist agreed to the new time; awaiting the shop',
+  ],
+  RESCHEDULE_ACCEPTED: [
+    '改期成功，时间与金额已更新',
+    '日時変更が決定・日時と金額を更新',
+    'Time changed; time and amount updated',
+  ],
+  RESCHEDULE_DECLINED: [
+    '所选时间无法安排，保持原时间',
+    '日時変更は成立せず・元の日時のまま',
+    'New time not possible; the original time stays',
+  ],
+  RESCHEDULE_EXPIRED: [
+    '改期申请未获回应，保持原时间',
+    '日時変更の依頼は回答なしで終了・元の日時のまま',
+    'Request ended without an answer; the original time stays',
   ],
   STAFF_COMPLETE: [
     '技师提交服务结束，等待用户确认（未扣款）',

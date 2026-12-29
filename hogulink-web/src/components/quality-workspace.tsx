@@ -20,6 +20,7 @@ import {
 import { api } from '@/lib/api';
 import { dateTime, money } from '@/lib/i18n';
 import { qt, qualityError, qualityStatus, type QualityText } from '@/lib/quality-i18n';
+import { canAskReschedule } from '@/lib/reschedule-model';
 import { FeedbackCard, FeedbackSummary } from './experience-ui';
 import { MobileSheet } from './mobile-ui';
 import { mo } from '@/lib/merchant-operations-i18n';
@@ -57,6 +58,7 @@ export function CancellationAction({
       fee: number;
       reason: string;
       serverNow: number;
+      retainedFee?: number;
     }>();
   async function load() {
     setBusy(true);
@@ -92,11 +94,13 @@ export function CancellationAction({
         className="quality-dialog"
       >
         <p>{qt(l, 'cancelHelp')}</p>
+        {canAskReschedule(b) && <p>{qt(l, 'tryReschedule')}</p>}
         {preview && (
           <div className="quality-fee">
             <small>{qt(l, 'cancellationFee')}</small>
             <strong>{money(l, preview.fee)}</strong>
             <p>{qualityStatus(l, preview.reason)}</p>
+            {preview.retainedFee === preview.fee && <p>{qt(l, 'retainedFee')}</p>}
             <time>{dateTime(l, preview.serverNow)}</time>
           </div>
         )}

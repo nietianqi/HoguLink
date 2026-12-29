@@ -65,6 +65,12 @@
   - 接单技师 `{ action: 'ACCEPT' }`、`{ action: 'DECLINE' }`
 - 错误：409 `EXTENSION_UNAVAILABLE`（未提供、已结束或超过上限）、409 `EXTENSION_PRICE_CHANGED`、409 `SLOT_CONFLICT`（后续有安排）、409 `INVALID_STATE`、402 `PAYMENT_REQUIRED`、409 `VERSION_CONFLICT`（重复提交或订单已更新）。
 - 同意后订单的 `quote.endAt`、`quote.total` 更新，并写入 `quote.extensionMinutes`、`quote.extensionFee`；全部申请记录在 `extensions[]`。时间线动作为 `EXTENSION_REQUESTED|WITHDRAWN|ACCEPTED|DECLINED|EXPIRED`。
+- `GET /v1/bookings/{id}/reschedule`：仅顾客本人。返回 `serverNow`、`bookingVersion`、`blocked`（不能改期的原因）、`remaining`、`currentFee`、`nextFee`（申请仍来得及时的下一档取消费）和未来 14 天的 `slots[]`（`startAt`、`endAt`、`timeSurcharge`、`total`）。
+- `POST /v1/bookings/{id}/reschedule`，均须带 `version`：
+  - 顾客 `{ action: 'REQUEST', startAt, expectedTotal, expectedFee }`、`{ action: 'WITHDRAW' }`
+  - 店铺与接单技师 `{ action: 'ACCEPT' }`、`{ action: 'DECLINE', note }`（`note` 3–300 字；技师的理由只有店铺可见）
+- 错误：409 `RESCHEDULE_UNAVAILABLE`、`RESCHEDULE_PRICE_CHANGED`、`SLOT_CONFLICT`、`RESOURCE_UNAVAILABLE`、`OUTSIDE_BOOKING_HOURS`、`STAFF_CONDITIONS`、`INVALID_STATE`、`VERSION_CONFLICT`；403 `L3_REQUIRED`、`CUSTOMER_RESTRICTED`；402 `PAYMENT_REQUIRED`；400 `INVALID_TIME`。
+- 双方同意后同时更新 `quote.startAt`、`quote.endAt`、`quote.total`；申请记录在 `reschedules[]`，保留的取消费为 `retainedCancellationFee`（取消预览返回 `retainedFee`，技师不可见）。时间线动作为 `RESCHEDULE_REQUESTED|WITHDRAWN|SHOP_AGREED|STAFF_AGREED|ACCEPTED|DECLINED|EXPIRED`。`GET /v1/customer/inbox` 的预约条目新增可选 `move`（最近一次改期状态）。
 
 ## 业务规则修订（2026-10-26）
 

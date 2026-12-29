@@ -58,6 +58,7 @@ const words = {
     '待审核项目过多，请先处理已有申请。',
   ],
   assign: ['担当者の割当待ち', 'Awaiting assignment', '待派发技师'],
+  moveAsked: ['日時変更の回答待ち', 'New time requested', '改期待回应'],
   active: ['確定・対応中', 'Confirmed / in progress', '已确认／履约中'],
   back: ['予約一覧へ', 'Back to bookings', '返回预约列表'],
   business: ['営業時間・料金', 'Hours and pricing', '营业与收费'],

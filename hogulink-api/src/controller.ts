@@ -1413,6 +1413,11 @@ export class ApiController {
         return res.json(await this.engine.extensionView(actor, match[1]));
       if (match && method === 'POST')
         return res.json(await this.engine.extensionAction(actor, match[1], body));
+      match = path.match(/^bookings\/([^/]+)\/reschedule$/);
+      if (match && method === 'GET')
+        return res.json(await this.engine.rescheduleView(actor, match[1]));
+      if (match && method === 'POST')
+        return res.json(await this.engine.rescheduleAction(actor, match[1], body));
       match = path.match(/^customer\/bookings\/([^/]+)\/payment-guarantee$/);
       if (match && method === 'POST')
         return res.json(await this.engine.renewPaymentGuarantee(actor, match[1], body));

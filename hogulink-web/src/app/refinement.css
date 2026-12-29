@@ -5576,7 +5576,9 @@ body:has(.h5-consumer-demo) :is(button, a, input, select, textarea, summary):foc
   outline: 3px solid var(--h5-primary-ink);
   outline-offset: 3px;
 }
-body:has(.h5-consumer-demo) :is(.button, .quality-primary, .quality-button, .h5-primary):disabled {
+body:has(.h5-consumer-demo) :is(.button, .quality-primary, .quality-button, .h5-primary):disabled,
+body:has(.h5-consumer-demo)
+  .button:not(.secondary):not(.ghost):not(.inverse):not(.danger-button):disabled {
   background: #e5ece8;
   border-color: #d4dfd9;
   color: #5a6b62;

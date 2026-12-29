@@ -75,6 +75,8 @@ export function staffBookingView(booking: Booking) {
       'total',
       'cancellationPolicy',
     ]),
+    // The cancellation fee kept for the customer is not part of the therapist's task.
+    reschedules: booking.reschedules?.map(({ retainedFee: _fee, ...move }) => move),
     completion: booking.completion && {
       ...pick(booking.completion, [
         'status',

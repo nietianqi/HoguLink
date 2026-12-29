@@ -161,6 +161,8 @@ export class EngagementService {
         .filter((m) => m.bookingId === b.id && m.role !== 'CUSTOMER')
         .sort((a, b) => a.id.localeCompare(b.id));
       const id = `booking:${b.id}`;
+      // The answer and the saved order are written moments apart, so allow a short gap.
+      const move = b.reschedules?.at(-1);
       await add({
         id,
         kind: 'BOOKING',
@@ -174,6 +176,9 @@ export class EngagementService {
         updatedAt: Math.max(b.updatedAt, ...incoming.map((m) => m.createdAt)),
         token: hash([id, b.version, incoming.map((m) => m.id)]),
         replies: incoming.length,
+        ...(move && (move.status === 'PENDING' || b.updatedAt - (move.respondedAt ?? 0) < 60_000)
+          ? { move: move.status }
+          : {}),
       });
     }
     for (const s of (await tx.list<SupportTicket>('supportTickets')).filter(

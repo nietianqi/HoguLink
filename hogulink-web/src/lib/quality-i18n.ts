@@ -178,6 +178,16 @@ const words = {
     '元の予約規則に基づく現在の料金です。確定時に予約状況・料金を再確認します。',
     'Calculated from your original booking terms. Progress and fee are checked again when you confirm.',
   ],
+  retainedFee: [
+    '这笔取消费在改期之前已经产生，改期后仍需支付。',
+    'このキャンセル料は日時変更の前に発生していたため、変更後もかかります。',
+    'This fee was already due before the time was changed, so it still applies.',
+  ],
+  tryReschedule: [
+    '只是时间不合适？返回后可以申请改期，改期本身不收费。',
+    '日時だけが合わない場合は、戻って日時の変更を依頼できます。変更の手数料はかかりません。',
+    'If only the time does not suit you, go back and ask to change it. Changing the time is free.',
+  ],
   confirmCancel: ['确认取消预约', 'キャンセルを確定', 'Confirm cancellation'],
   PROVIDER_ARRIVAL_DELAY: [
     '超过原承诺到达时间及宽限期，免费取消。',

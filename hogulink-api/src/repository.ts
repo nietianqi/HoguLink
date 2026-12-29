@@ -79,6 +79,8 @@ function wakeup(kind: string, value: any): number | undefined {
     if (value.replacementConsent === 'PENDING') times.push(value.replacementDeadline);
     for (const extension of value.extensions ?? [])
       if (extension.status === 'PENDING') times.push(extension.respondBy);
+    for (const move of value.reschedules ?? [])
+      if (move.status === 'PENDING') times.push(move.respondBy);
     if (value.status === 'AWAITING_COMPLETION' && value.completion?.status === 'PENDING')
       times.push(value.completion.confirmBy);
     if (

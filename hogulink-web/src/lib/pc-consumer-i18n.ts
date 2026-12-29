@@ -76,6 +76,12 @@ const copy = {
     'Review the proposed replacement. Your nominated therapist will not change without your consent.',
     '请查看候选技师与费用变化，由您决定是否同意改派。',
   ],
+  rescheduling: [
+    '日時変更の回答を待っています。承諾がそろうまで、予約は現在の日時のままです。',
+    'Your request for another time is waiting for an answer. Until both agree, your booking keeps its current time.',
+    '改期申请等待回应。店铺和技师都同意之前，预约保持原时间。',
+  ],
+  viewReschedule: ['日時変更の状況を見る', 'View the request', '查看改期申请'],
   homeReady: [
     'ご予約が確定しました。日時と出張先住所をご確認ください。',
     'Your booking is confirmed. Check the appointment time and service address.',

@@ -48,6 +48,7 @@ import {
   canProgress,
   canRespond,
   extensionToAnswer,
+  reschedulesToAnswer,
   focusTask,
   isOpenTask,
   nextEvent,
@@ -63,6 +64,8 @@ import { OrderCoordination, StaffCooperationInbox } from './order-coordination';
 import { wt } from '@/lib/workday-i18n';
 import { CompletionPanel } from './completion-panel';
 import { ExtensionPanel } from './extension-panel';
+import { ReschedulePanel } from './reschedule-panel';
+import { mv } from '@/lib/reschedule-i18n';
 import { PartnerOrderFlow } from './partner-order-flow';
 import { pf } from '@/lib/partner-flow-i18n';
 import { MediaManager } from './media-manager';
@@ -387,6 +390,7 @@ export function StaffWorkspace({ locale: l }: { locale: Locale }) {
       .sort((a, b) => b.createdAt - a.createdAt)[0],
     focus = focusTask(bookings),
     asked = extensionToAnswer(bookings),
+    moves = reschedulesToAnswer(bookings),
     online = !!data?.listing.onDuty && data.dutyExpiresAt > now;
   const upcoming = bookings
     .filter((b) => isOpenTask(b) && b.quote.endAt > now)
@@ -421,7 +425,9 @@ export function StaffWorkspace({ locale: l }: { locale: Locale }) {
         ? ft(l, 'rearranging')
         : canRespond(b)
           ? ft(l, 'pending')
-          : statusText(l, b.status);
+          : moves.includes(b)
+            ? mv(l, 'askedTitle')
+            : statusText(l, b.status);
   function openReview(b: Booking, action: Review['action']) {
     if (action === 'SAFETY_TERMINATION' && !canTerminateStaffTask(b)) return;
     setSafetyOpen(false);
@@ -599,6 +605,14 @@ export function StaffWorkspace({ locale: l }: { locale: Locale }) {
               ? so(l, 'prepareVenueHelp')
               : pf(l, 'taskHelp')}
           </p>
+          {!moves.includes(b) && (
+            <ReschedulePanel
+              locale={l}
+              booking={b}
+              role="STAFF"
+              onUpdated={() => void mutate(refresh)}
+            />
+          )}
           {/* A request waiting for an answer is shown above every tab instead. */}
           {asked?.id !== b.id && (
             <ExtensionPanel
@@ -1062,6 +1076,15 @@ export function StaffWorkspace({ locale: l }: { locale: Locale }) {
                 onUpdated={() => void refresh()}
               />
             )}
+            {moves.map((b) => (
+              <ReschedulePanel
+                key={`reschedule:${b.id}`}
+                locale={l}
+                booking={b}
+                role="STAFF"
+                onUpdated={() => void refresh()}
+              />
+            ))}
             <StaffAlerts key={`alerts:${actor.id}`} locale={l} bookings={bookings} now={now} />
             <SafetyDeskPanel key={`safety:${actor.id}`} locale={l} role="STAFF" urgentOnly />
             {tab === 'overview' && (

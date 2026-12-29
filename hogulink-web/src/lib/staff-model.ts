@@ -1,5 +1,6 @@
 import { travelRecordOpensAt, type Booking } from '@hogulink/contracts';
 import { japanDay } from './desktop-model';
+import { rescheduleToAnswer } from './reschedule-model';
 export const isOpenTask = (b: Booking) =>
   !['COMPLETED', 'CANCELLED', 'EXPIRED', 'REJECTED'].includes(b.status);
 export const canRespond = (b: Booking) =>
@@ -16,18 +17,29 @@ export function staffTravelReady(b: Booking, now: number) {
   const opensAt = travelRecordOpensAt(b.quote);
   return opensAt === undefined || now >= opensAt;
 }
-/** Attention keys change once when a new offer arrives or its response becomes urgent. */
 /** The visit whose customer is waiting for an answer about more time. */
 export const extensionToAnswer = (bookings: Booking[]) =>
   bookings.find(
     (b) => b.status === 'IN_SERVICE' && b.extensions?.some((x) => x.status === 'PENDING'),
   );
+/** Visits whose customer asked for another time and still waits for this therapist. */
+export const reschedulesToAnswer = (bookings: Booking[]) =>
+  bookings
+    .filter((b) => rescheduleToAnswer(b, 'STAFF'))
+    .sort(
+      (a, b) =>
+        rescheduleToAnswer(a, 'STAFF')!.respondBy - rescheduleToAnswer(b, 'STAFF')!.respondBy,
+    );
+/** Attention keys change once when a new offer arrives or its response becomes urgent. */
 export function staffAttentionKeys(bookings: Booking[], now: number) {
   const asked = extensionToAnswer(bookings);
   return new Set([
     ...bookings
       .filter(canRespond)
       .map((b) => `${b.id}:${b.deadline}:${b.deadline - now <= 5 * 60000 ? 'due' : 'offer'}`),
+    ...reschedulesToAnswer(bookings).map(
+      (b) => `${b.id}:reschedule:${rescheduleToAnswer(b, 'STAFF')!.id}`,
+    ),
     ...(asked ? [`${asked.id}:extension:${asked.extensions!.length}`] : []),
   ]);
 }

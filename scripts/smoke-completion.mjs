@@ -30,7 +30,7 @@ const c = await login('CUSTOMER'),
   otherShop = await login('MERCHANT', { storeId: 'store-mori' }),
   a = await login('ADMIN');
 const note = 'Reviewed service times and the customer report with original order facts.';
-async function book() {
+async function book(depart = true) {
   const q = await call(
       c,
       'quotes',
@@ -72,6 +72,7 @@ async function book() {
   if (b.status === 'REQUESTED')
     b = await call(m, `merchant/bookings/${b.id}/accept`, { version: b.version });
   b = await call(s, `staff/tasks/${b.id}/ack`, { version: b.version });
+  if (!depart) return b;
   for (const event of ['EN_ROUTE', 'ARRIVED']) {
     await advanceVisit(b, event);
     // Moving the clock can run the booking's scheduled pre-authorization; use its new version.
@@ -283,6 +284,60 @@ longer = await request(longer);
 longer = await call(c, `bookings/${longer.id}`);
 longer = await action(c, longer, 'CONFIRM', { expectedAmount: before.total + 3600 });
 check(longer.capturedAmount === before.total + 3600, 'Added time is captured once with the order');
+// Another time: the customer asks, both sides agree, and nothing changes before that.
+let moved = await call(c, `bookings/${(await book(false)).id}`);
+const original = moved.quote;
+const reschedule = (actor, b, body, status = 200) =>
+  call(actor, `bookings/${b.id}/reschedule`, { version: b.version, ...body }, status);
+for (const cookie of [otherStaff, otherShop, s, m])
+  await call(cookie, `bookings/${moved.id}/reschedule`, undefined, 403);
+const times = await call(c, `bookings/${moved.id}/reschedule`);
+const slot = times.slots.find((x) => x.startAt >= original.startAt + 24 * 3600000);
+check(
+  !times.blocked && !!slot && times.slots.every((x) => x.startAt !== original.startAt),
+  'Open times are listed without the current one',
+);
+const wish = {
+  action: 'REQUEST',
+  startAt: slot.startAt,
+  expectedTotal: slot.total,
+  expectedFee: times.currentFee,
+};
+await reschedule(m, moved, wish, 403);
+await reschedule(c, moved, { ...wish, expectedTotal: slot.total - 1 }, 409);
+const asked = await reschedule(c, moved, wish);
+await reschedule(c, moved, wish, 409);
+check(
+  (await call(c, `bookings/${moved.id}`)).reschedules.length === 1,
+  'Sending the same request twice counts once',
+);
+for (const cookie of [otherStaff, otherShop])
+  await reschedule(cookie, asked, { action: 'ACCEPT' }, 404);
+check(asked.quote.startAt === original.startAt, 'Asking alone moves nothing');
+const news = (await call(c, 'customer/inbox')).items.find((x) => x.targetId === moved.id);
+check(news?.move === 'PENDING', 'The inbox names the pending request');
+moved = await reschedule(m, asked, { action: 'ACCEPT' });
+check(moved.quote.startAt === original.startAt, 'One answer is not enough');
+await reschedule(s, asked, { action: 'ACCEPT' }, 409);
+moved = await reschedule(s, await call(s, `bookings/${moved.id}`), { action: 'ACCEPT' });
+check(
+  !JSON.stringify(moved).includes('retainedFee') && !('retainedCancellationFee' in moved),
+  'The therapist does not see the customer’s cancellation terms',
+);
+moved = await call(c, `bookings/${moved.id}`);
+check(
+  moved.quote.startAt === slot.startAt &&
+    moved.quote.endAt === slot.endAt &&
+    moved.quote.total === slot.total &&
+    moved.status === 'CONFIRMED',
+  'Both answers change time and amount together',
+);
+check(
+  (await call(c, 'customer/inbox')).items.find((x) => x.targetId === moved.id)?.move === 'ACCEPTED',
+  'The inbox names the outcome',
+);
+const cost = await call(c, `bookings/${moved.id}/cancellation-preview`);
+check(cost.fee >= times.currentFee, 'A fee already due is kept after the move');
 console.log(
-  `Completion HTTP smoke passed: ${checks} checks. Timing, consent, disputes, 72-hour acceptance, timeout, reauthorization, added time and single capture verified in memory.`,
+  `Completion HTTP smoke passed: ${checks} checks. Timing, consent, disputes, 72-hour acceptance, timeout, reauthorization, added time, a changed start and single capture verified in memory.`,
 );

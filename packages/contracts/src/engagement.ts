@@ -27,6 +27,8 @@ export type InboxItem = {
   token: string;
   unread: boolean;
   replies: number;
+  /** Where the customer's request for another time stands, when that is the latest news. */
+  move?: import('./index.js').VisitReschedule['status'];
 };
 export type CustomerInbox = {
   items: InboxItem[];

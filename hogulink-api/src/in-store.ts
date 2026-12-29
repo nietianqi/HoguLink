@@ -128,6 +128,20 @@ export async function transitionAvailable(
       return false;
   }
   if (fulfillmentMode(q) === 'IN_STORE')
+    // A new time waiting for an answer needs the same gap as a booked one.
+    for (const b of await tx.find<Booking>('bookings', {
+      assignedStaffId: staffId,
+      status: 'CONFIRMED',
+    })) {
+      const move = b.reschedules?.find((x) => x.status === 'PENDING');
+      if (
+        move &&
+        b.holdId !== exceptHold &&
+        !fitsTransition({ ...b.quote, startAt: move.startAt, endAt: move.endAt })
+      )
+        return false;
+    }
+  if (fulfillmentMode(q) === 'IN_STORE')
     for (const proposal of await tx.find<Booking>('bookings', {
       replacementConsent: 'PENDING',
       status: ['ACCEPTED', 'CONFIRMED'],

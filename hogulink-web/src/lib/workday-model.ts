@@ -1,5 +1,7 @@
-import type { Booking } from '@hogulink/contracts';
+import { openReschedule, type Booking } from '@hogulink/contracts';
 import { needsAttention } from './desktop-model';
+/** Confirmed orders have no step deadline of their own; a request for another time does. */
+const dueAt = (b: Booking) => openReschedule(b)?.respondBy ?? b.deadline;
 export function merchantWorkday(bookings: Booking[], now = Date.now()) {
   const live = bookings.filter(
     (b) => !['COMPLETED', 'CANCELLED', 'REJECTED', 'EXPIRED'].includes(b.status),
@@ -12,10 +14,16 @@ export function merchantWorkday(bookings: Booking[], now = Date.now()) {
             (['EN_ROUTE', 'ARRIVED', 'IN_SERVICE'].includes(b.status) && b.quote.endAt <= now)) &&
           !(b.replacementConsent === 'PENDING' && b.proposedListingId),
       )
-      .sort((a, b) => a.deadline - b.deadline || a.quote.startAt - b.quote.startAt),
+      .sort((a, b) => dueAt(a) - dueAt(b) || a.quote.startAt - b.quote.startAt),
     waitingStaff: live
-      .filter((b) => b.staffTaskStatus === 'OFFERED' && b.replacementConsent !== 'PENDING')
-      .sort((a, b) => a.deadline - b.deadline),
+      .filter((b) => {
+        const move = openReschedule(b);
+        return (
+          (b.staffTaskStatus === 'OFFERED' && b.replacementConsent !== 'PENDING') ||
+          (!!move?.shopAgreedAt && !move.staffAgreedAt)
+        );
+      })
+      .sort((a, b) => dueAt(a) - dueAt(b)),
     waitingCustomer: live
       .filter(
         (b) =>

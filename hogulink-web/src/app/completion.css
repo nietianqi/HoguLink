@@ -287,3 +287,68 @@
     overflow-wrap: anywhere;
   }
 }
+.reschedule-new dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+}
+.reschedule-times dd small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.reschedule-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.reschedule-answers span {
+  padding: 6px 11px;
+  border: 1px solid var(--hl-line-strong);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.reschedule-answers .agreed {
+  background: var(--hl-tint-2);
+  color: var(--green);
+  font-weight: 600;
+}
+.reschedule-note {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.reschedule-note small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.reschedule-current strong {
+  display: block;
+  color: var(--ink);
+}
+.reschedule-dialog .completion-amount b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+.reschedule-terms {
+  margin: 16px 0 6px;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.reschedule-terms li + li {
+  margin-top: 6px;
+}
+.reschedule-terms .kept {
+  color: var(--ink);
+  font-weight: 600;
+}

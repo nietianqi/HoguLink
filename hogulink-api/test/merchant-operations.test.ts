@@ -98,6 +98,84 @@ const quote = (e: Engine) =>
     area: 'shinjuku',
     requiredLanguage: '',
   });
+const words = (n: string) => ({
+  ja: `首と肩を中心に進める内容です。${n}`,
+  en: `Focuses on the neck and shoulders. ${n}`,
+  'zh-cn': `以颈部和肩部为主的项目内容。${n}`,
+});
+test('a menu description is public only after review and is kept on the order as booked', () =>
+  fixture(async (e) => {
+    const id = 'store-nagi-60',
+      shown = async () => (await e.publicCatalog()).offerings.find((o) => o.id === id)!.description;
+    const before = await quote(e);
+    assert.equal(before.serviceDescription, undefined);
+    await assert.rejects(
+      e.merchantServices.describe(other, id, { description: words('1') }),
+      code('NOT_FOUND'),
+    );
+    await assert.rejects(
+      e.merchantServices.describe(staff, id, { description: words('1') }),
+      code('FORBIDDEN'),
+    );
+    await assert.rejects(
+      e.merchantServices.describe(owner, id, {
+        description: { ja: '短い', en: 'x', 'zh-cn': '短' },
+      }),
+    );
+    const first = await e.merchantServices.describe(owner, id, { description: words('1') });
+    assert.equal(first.status, 'PENDING');
+    assert.equal(await shown(), undefined);
+    // A resend is one request; an edit replaces the waiting text and outdates the reviewer's copy.
+    assert.equal(
+      (await e.merchantServices.describe(owner, id, { description: words('1') })).version,
+      first.version,
+    );
+    const edited = await e.merchantServices.describe(owner, id, { description: words('2') });
+    assert.equal(edited.id, first.id);
+    assert.equal((await e.merchantServices.queue(admin)).length, 1);
+    const decide = (p: { id: string; version: number }, approve: boolean) =>
+      e.merchantServices.review(admin, p.id, {
+        version: p.version,
+        approve,
+        feedback: 'Reviewed wording of the menu',
+      });
+    await assert.rejects(decide(first, true), code('VERSION_CONFLICT'));
+    assert.equal((await e.merchantServices.queue(admin))[0].currentDescription, undefined);
+    await decide(edited, true);
+    assert.deepEqual(await shown(), words('2'));
+    // Only the wording changed: price, version and quotes already given are untouched.
+    const after = (await e.publicCatalog()).offerings.find((o) => o.id === id)!;
+    assert.equal(after.version, before.offeringVersion);
+    assert.deepEqual((await quote(e)).serviceDescription, words('2'));
+    await assert.rejects(
+      e.merchantServices.describe(owner, id, { description: words('2') }),
+      code('DESCRIPTION_UNCHANGED'),
+    );
+    const third = await e.merchantServices.describe(owner, id, { description: words('3') });
+    // The reviewer reads the public text next to the new one.
+    const waiting = (await e.merchantServices.queue(admin))[0];
+    assert.deepEqual(waiting.currentDescription, words('2'));
+    assert.deepEqual(waiting.description, words('3'));
+    await decide(third, false);
+    assert.deepEqual(await shown(), words('2'));
+  }));
+test('a new service carries its reviewed description', () =>
+  fixture(async (e) => {
+    const p = await e.merchantServices.submit(
+      owner,
+      { ...draft, description: words('new') },
+      'service-project-description',
+    );
+    await e.merchantServices.review(admin, p.id, {
+      version: p.version,
+      approve: true,
+      feedback: 'Reviewed scope and wording',
+    });
+    assert.deepEqual(
+      (await e.publicCatalog()).offerings.find((o) => o.id === p.id)!.description,
+      words('new'),
+    );
+  }));
 test('service proposals stay private until a platform review and become bookable by the selected team', () =>
   fixture(async (e) => {
     const p = await e.merchantServices.submit(owner, draft, 'service-project-01');

@@ -251,6 +251,46 @@ await call(owner, `merchant/bookings/${booking.id}/refunds`, 'POST', {
   version: booking.version,
   amount: booking.capturedAmount - booking.refundedAmount,
 });
+// A menu description reaches customers only after the platform has read it.
+const admin = await login('ADMIN');
+const described = 'store-nagi-90';
+const description = {
+  ja: '全身に加えて、ご希望の場所に長く時間を使います。',
+  en: 'The whole body, with extra time on the area you choose.',
+  'zh-cn': '除全身外，在你想多放松的部位多花一些时间。',
+};
+const publicMenu = async () =>
+  (await call('', `public/stores/${workspace.store.slug}`)).offerings.find(
+    (o) => o.id === described,
+  );
+await call(other, `merchant/services/${described}/description`, 'POST', { description }, 404);
+await call(customer, `merchant/services/${described}/description`, 'POST', { description }, 403);
+await call(
+  owner,
+  `merchant/services/${described}/description`,
+  'POST',
+  { description: { ...description, en: '' } },
+  422,
+);
+const wording = await call(
+  owner,
+  `merchant/services/${described}/description`,
+  'POST',
+  { description },
+  201,
+);
+check((await publicMenu()).description === undefined, 'unreviewed description stays private');
+await call(admin, `admin/service-proposals/${wording.id}/review`, 'POST', {
+  version: wording.version,
+  approve: true,
+  feedback: 'Isolated wording review',
+});
+const menu = await publicMenu();
+check(menu.description.en === description.en, 'reviewed description is public');
+check(
+  menu.price === workspace.offerings.find((o) => o.id === described).price,
+  'description review leaves the price alone',
+);
 for (const locale of ['ja', 'en', 'zh-cn']) {
   const response = await fetch(`${origin}/${locale}/merchant?tab=schedule`);
   check(response.ok, 'merchant SSR');

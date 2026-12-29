@@ -279,6 +279,7 @@ export default async function Page({
                   </span>
                   <div>
                     <h3>{o.name[l]}</h3>
+                    {o.description && <p>{o.description[l]}</p>}
                   </div>
                   <ModePrices
                     locale={l}

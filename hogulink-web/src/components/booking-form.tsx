@@ -781,6 +781,9 @@ export function BookingForm(props: PlannerProps) {
                 <h2>{vt(l, 'serviceMenu')}</h2>
               </div>
               <ServicePicker visit={v} />
+              {v.offering?.description && (
+                <p className="service-about">{v.offering.description[l]}</p>
+              )}
             </div>
             <div className="visit-form-section" id="visit-preference">
               <div className="visit-form-heading">
@@ -1026,6 +1029,7 @@ export function BookingForm(props: PlannerProps) {
               ? policyText(l, (v.store.bookingRules ?? v.rules)!.cancellationPolicy, v.mode)
               : t(l, 'policyText')}
           </p>
+          {v.mode === 'SCHEDULED' && <p>{vt(l, 'moveNote')}</p>}
         </details>
         <p className="subtle-note">
           <Check size={14} />

@@ -131,7 +131,7 @@ export const discoveryArticles: DiscoveryArticle[] = [
     slug: 'visit-fees-explained',
     category: 'planning',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-26',
+    updatedOn: '2026-12-29',
     images: ['/images/h5-service-120.png', '/images/h5-booking-care.png'],
     title: text(
       '上门放松的费用怎么算？',
@@ -171,9 +171,9 @@ export const discoveryArticles: DiscoveryArticle[] = [
           'When you are charged, and cancelling',
         ),
         text: text(
-          '预约时只做支付保障，不会马上扣款。服务结束后由你确认完成，或72小时内没有提出异议时才扣款。店铺受理前取消免费；受理后按预约时显示的取消条件处理。',
-          '予約時は与信のみで、すぐには請求しません。サービス終了後にお客様が完了を確認したとき、または72時間異議がないときに請求します。店舗の受付前のキャンセルは無料です。受付後は、予約時に表示されたキャンセル条件に従います。',
-          'Booking secures the payment but does not charge you. You are charged after the session, once you confirm it is complete or after 72 hours without a dispute. Cancelling is free until the shop accepts. After that, the cancellation terms shown when you booked apply.',
+          '预约时只做支付保障，不会马上扣款。服务结束后由你确认完成，或72小时内没有提出异议时才扣款。店铺受理前取消免费；受理后按预约时显示的取消条件处理。只是想换个时间时，可以先申请改期。',
+          '予約時は与信のみで、すぐには請求しません。サービス終了後にお客様が完了を確認したとき、または72時間異議がないときに請求します。店舗の受付前のキャンセルは無料です。受付後は、予約時に表示されたキャンセル条件に従います。時間をずらしたいだけなら、日時の変更を依頼できます。',
+          'Booking secures the payment but does not charge you. You are charged after the session, once you confirm it is complete or after 72 hours without a dispute. Cancelling is free until the shop accepts. After that, the cancellation terms shown when you booked apply. If you only need another time, you can ask to move the visit instead.',
         ),
       },
       {
@@ -198,7 +198,7 @@ export const discoveryArticles: DiscoveryArticle[] = [
     slug: 'booking-to-your-hotel',
     category: 'planning',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2026-12-29',
     images: ['/images/h5-relaxation.png', '/images/quiet-interior-v1.png'],
     title: text(
       '在东京的酒店预约上门放松',
@@ -242,9 +242,64 @@ export const discoveryArticles: DiscoveryArticle[] = [
       {
         heading: text('预约当天', '当日の過ごし方', 'On the day'),
         text: text(
-          '请在约定时间前回到客房，并留意订单消息。行程有变时，请尽早在订单里联系店铺。',
-          '予約の時間までに客室に戻り、予約内メッセージを確認できるようにしておいてください。予定が変わったときは、早めに予約画面から店舗へご連絡ください。',
-          'Be back in your room before the start time and keep an eye on your booking messages. If your plans change, contact the shop from your booking as early as you can.',
+          '请在约定时间前回到客房，并留意订单消息。行程有变时，开始2小时前可以在订单里申请改时间；来不及时，请尽早联系店铺。',
+          '予約の時間までに客室に戻り、予約内メッセージを確認できるようにしておいてください。予定が変わったときは、開始2時間前までなら予約画面から日時の変更を依頼できます。間に合わないときは、早めに店舗へご連絡ください。',
+          'Be back in your room before the start time and keep an eye on your booking messages. If your plans change, you can ask for another time from your booking until 2 hours before the start. After that, contact the shop as early as you can.',
+        ),
+      },
+    ],
+  },
+  {
+    slug: 'change-or-cancel-a-booking',
+    category: 'planning',
+    publishedOn: '2026-12-29',
+    updatedOn: '2026-12-29',
+    images: ['/images/h5-booking-care.png', '/images/quiet-interior-v1.png'],
+    title: text(
+      '上门放松怎么改时间，取消要多少钱？',
+      '出張リラクゼーションの日時変更とキャンセル料',
+      'Changing or cancelling a relaxation visit',
+    ),
+    summary: text(
+      '开始2小时前可以申请改时间，不收手续费。取消费看店铺是否已受理，以及离开始还有多久。',
+      '開始2時間前までなら、手数料なしで日時の変更を依頼できます。キャンセル料は、店舗の受付状況と開始までの時間で決まります。',
+      'Ask for another time until 2 hours before the start, with no change fee. The cancellation fee depends on shop acceptance and how close the visit is.',
+    ),
+    sections: [
+      {
+        heading: text('申请改时间', '日時を変更したいとき', 'Asking for another time'),
+        text: text(
+          '指定时间的预约确认后，可以在订单里选择新的开始时间。申请要在原开始时间2小时前提出，技师出发或到店签到后不能再改。店铺和技师都同意后才生效；对方拒绝或没有及时回应时，原来的预约不变。一个订单最多改两次。',
+          '日時指定の予約は、確定後に予約画面から新しい開始時刻を選べます。依頼できるのは、いまの開始時刻の2時間前までです。担当者の出発後や来店の受付後は変更できません。店舗と担当者の両方が承諾すると変更されます。断られたときや期限までに回答がないときは、元の予約のままです。変更は1件の予約につき2回までです。',
+          'Once a scheduled booking is confirmed, you can pick a new start time from the booking. Ask at least 2 hours before the current start, and before the therapist departs or you check in at the shop. The change takes effect only when both the shop and the therapist agree. If they decline or do not answer in time, your original booking stands. Each booking can be moved twice.',
+        ),
+      },
+      {
+        heading: text('改时间要加钱吗', '変更に料金はかかる？', 'What a change costs'),
+        text: text(
+          '改时间不收手续费。新时间有深夜等时段附加费时，总价会随之变化，提交申请前就能看到新的金额。如果申请时按取消条件已经产生取消费，这笔费用会保留：改期后再取消，按保留的费用和当时的取消费中较高的一笔收取，不会两笔都收。',
+          '変更の手数料はありません。新しい時間に深夜などの追加料金があると合計が変わりますが、依頼する前に金額を確認できます。依頼した時点でキャンセル料が発生していた場合、その金額は残ります。変更後にキャンセルしたときは、残った金額とその時点のキャンセル料のうち高いほうだけを請求し、両方は請求しません。',
+          'There is no fee for moving a visit. If the new time has a surcharge, such as late night, the total changes, and you see the new amount before you ask. If a cancellation fee already applied when you asked, that amount stays on the booking. Should you cancel later, you pay the higher of that amount and the fee due at the time, never both.',
+        ),
+      },
+      {
+        heading: text('取消要多少钱', 'キャンセル料の目安', 'What cancelling costs'),
+        text: text(
+          '店铺受理前取消免费。受理后，按店铺的取消条件计算。例如，有的店铺在开始2小时前免费，之后收30%；有的在24小时前免费，之后收30%，不足3小时收50%。比例都不含交通费。具体条件在店铺页和预约页都能看到，确认取消前也会显示这次的金额。',
+          '店舗の受付前なら無料です。受付後は、店舗ごとのキャンセル条件で計算します。たとえば、開始2時間前まで無料でその後は30%の店舗や、24時間前まで無料でその後は30%、3時間を切ると50%の店舗があります。いずれも交通費を除いた金額に対する割合です。条件は店舗ページと予約画面で確認でき、キャンセルを確定する前にも実際の金額が表示されます。',
+          'Cancelling is free until the shop accepts. After that, the shop’s own terms apply. For example, one shop may be free until 2 hours before and charge 30% later, while another is free until 24 hours before, then charges 30%, and 50% inside 3 hours. The percentages exclude the travel fee. You can read the terms on the shop and booking pages, and you see the exact amount before you confirm.',
+        ),
+      },
+      {
+        heading: text(
+          '即时上门和店铺原因的取消',
+          '即時予約と、店舗の都合によるキャンセル',
+          'Instant visits, and cancellations by the shop',
+        ),
+        text: text(
+          '即时上门在技师出发前可以免费取消，出发后只收预约时列明的交通费。即时预约不能改时间，需要取消后重新预约。店铺取消，或者你不接受更换技师时，都不收取消费。',
+          'すぐに来てもらう即時予約は、担当者の出発前なら無料でキャンセルでき、出発後は予約時に表示した交通費だけがかかります。即時予約の日時は変更できないため、キャンセルして予約し直してください。店舗の都合によるキャンセルや、担当者の変更に同意しない場合は無料です。',
+          'An instant visit is free to cancel until the therapist sets out. After that you pay only the travel fee shown when you booked. Instant visits cannot be moved, so cancel and book again. If the shop cancels, or you decline a replacement therapist, you pay nothing.',
         ),
       },
     ],

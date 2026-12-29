@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import type { Listing, Offering, Store } from '@hogulink/contracts';
 import {
   demoIntroductions,
+  demoMenuDescriptions,
   durationDemoOfferings,
   featuredDemoOfferings,
   listings,
+  offerings,
   seedDemoDetails,
+  seedDemoMenuDescriptions,
   seedDemoServices,
 } from '../src/seed.js';
 import { customer, fixture } from './helpers/experience-fixture.js';
@@ -45,6 +48,53 @@ test('additional demo menus have three-language names, authorized members and bo
       assert.equal(quote.total, offering.price + offering.transportFee + 500);
     }
     assert.equal((await engine.repo.read((tx) => tx.list('bookings'))).length, 0);
+  }));
+
+test('every demo menu says what it covers, once, without overwriting a shop’s own wording', () =>
+  fixture(async (engine) => {
+    await seedDemoServices(engine.repo);
+    const own = {
+      ja: '店舗が書いた説明です。',
+      en: 'Written by the shop.',
+      'zh-cn': '店铺自己写的说明。',
+    };
+    await engine.repo.transaction(async (tx) => {
+      const described = (await tx.get<Offering>('offerings', 'store-nagi-60'))!;
+      await tx.put('offerings', { ...described, description: own });
+      const renamed = (await tx.get<Offering>('offerings', 'store-nagi-90'))!;
+      await tx.put('offerings', { ...renamed, name: { ...renamed.name, ja: '別のメニュー' } });
+    });
+    await seedDemoMenuDescriptions(engine.repo);
+    const menu = new Map((await engine.publicCatalog()).offerings.map((o) => [o.id, o]));
+    assert.deepEqual(menu.get('store-nagi-60')!.description, own);
+    assert.equal(menu.get('store-nagi-90')!.description, undefined);
+    assert.deepEqual(
+      menu.get('store-nagi-120')!.description,
+      demoMenuDescriptions['store-nagi-120'],
+    );
+    // A shop that removes its text later does not get the sample back.
+    await engine.repo.transaction(async (tx) => {
+      const { description: _gone, ...rest } = (await tx.get<Offering>(
+        'offerings',
+        'store-nagi-120',
+      ))!;
+      await tx.put('offerings', rest);
+    });
+    await seedDemoMenuDescriptions(engine.repo);
+    assert.equal(
+      (await engine.publicCatalog()).offerings.find((o) => o.id === 'store-nagi-120')!.description,
+      undefined,
+    );
+    const samples = [...offerings, ...featuredDemoOfferings, ...durationDemoOfferings];
+    assert.deepEqual(Object.keys(demoMenuDescriptions).sort(), samples.map((o) => o.id).sort());
+    for (const locale of ['ja', 'en', 'zh-cn'] as const) {
+      const texts = Object.values(demoMenuDescriptions).map((d) => d[locale]);
+      assert.equal(new Set(texts).size, texts.length);
+      for (const text of texts) {
+        assert.ok(text.length >= 10 && text.length <= 200, text);
+        assert.doesNotMatch(text, /マッサージ|massage|按摩|推拿|治療|治す|改善|cure|heal|治疗/i);
+      }
+    }
   }));
 
 test('demo expansion is idempotent and preserves changed prices, membership, acceptance rules and existing records', () =>

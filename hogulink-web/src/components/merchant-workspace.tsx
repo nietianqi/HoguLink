@@ -82,7 +82,7 @@ import { cm } from '@/lib/community-i18n';
 import { sf } from '@/lib/storefront-i18n';
 import { sv } from '@/lib/service-mode-i18n';
 import { MerchantNavigation } from './merchant-navigation';
-import { MerchantServiceProposals } from './merchant-services';
+import { MerchantServiceProposals, ServiceDescriptionEditor } from './merchant-services';
 import { MerchantAlerts } from './merchant-alerts';
 import { useLiveRefresh } from '@/lib/use-live-refresh';
 import { mo } from '@/lib/merchant-operations-i18n';
@@ -148,7 +148,8 @@ export function MerchantWorkspace({ locale: l }: { locale: Locale }) {
     [day, setDay] = useState(''),
     [member, setMember] = useState('');
   const [editor, setEditor] = useState<Offering | null>(null),
-    [blockOpen, setBlockOpen] = useState(false);
+    [blockOpen, setBlockOpen] = useState(false),
+    [proposalRevision, setProposalRevision] = useState(0);
   const [blockDraft, setBlockDraft] = useState({
     listingId: '',
     start: '',
@@ -991,6 +992,7 @@ export function MerchantWorkspace({ locale: l }: { locale: Locale }) {
                   locale={l}
                   store={data.store}
                   listings={data.listings}
+                  revision={proposalRevision}
                   onChanged={refresh}
                 />
                 <details className="merchant-team-management">
@@ -1027,6 +1029,12 @@ export function MerchantWorkspace({ locale: l }: { locale: Locale }) {
                           <span className={`merchant-pill ${o.active === false ? 'muted' : ''}`}>
                             {st(l, o.active === false ? 'paused' : 'live')}
                           </span>
+                          <ServiceDescriptionEditor
+                            locale={l}
+                            offering={o}
+                            disabled={busy || !o.approved || o.regulatoryCategory !== 'RELAXATION'}
+                            onSubmitted={() => setProposalRevision((n) => n + 1)}
+                          />
                           <MerchantPromotion
                             locale={l}
                             offering={o}

@@ -76,7 +76,7 @@ const clock = (minute: number) =>
     ? '23:59'
     : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 
-export type ShopOffer = { name: string; minutes: number; total: number };
+export type ShopOffer = { name: string; about?: string; minutes: number; total: number };
 export function shopData(
   l: Locale,
   store: PublicStore,
@@ -123,7 +123,11 @@ export function shopData(
             '@type': 'Offer',
             price: o.total,
             priceCurrency: 'JPY',
-            itemOffered: { '@type': 'Service', name: `${o.name} · ${o.minutes} min` },
+            itemOffered: {
+              '@type': 'Service',
+              name: `${o.name} · ${o.minutes} min`,
+              ...(o.about ? { description: snippet(o.about, l) } : {}),
+            },
           })),
         }
       : {}),

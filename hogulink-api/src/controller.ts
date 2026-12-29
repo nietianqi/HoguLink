@@ -835,6 +835,11 @@ export class ApiController {
               String(req.headers['idempotency-key'] || ''),
             ),
           );
+      match = path.match(/^merchant\/services\/([^/]+)\/description$/);
+      if (match && method === 'POST')
+        return res
+          .status(201)
+          .json(await this.engine.merchantServices.describe(actor, match[1], body));
       if (path === 'admin/service-proposals' && method === 'GET')
         return res.json(await this.engine.merchantServices.queue(actor));
       match = path.match(/^admin\/service-proposals\/([^/]+)\/review$/);

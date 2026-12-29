@@ -192,6 +192,8 @@ export type Offering = {
   id: string;
   storeId: string;
   name: Localized;
+  /** What the session covers, in the shop's words; public only after platform review. */
+  description?: Localized;
   durationMinutes: number;
   price: number;
   transportFee: number;
@@ -364,6 +366,8 @@ export type Quote = {
   offeringId: string;
   offeringVersion: number;
   serviceName?: Localized;
+  /** The description the customer saw when booking; later edits do not change the order. */
+  serviceDescription?: Localized;
   regulatoryCategory?: 'RELAXATION' | 'LICENSED';
   storeRuleVersion?: number;
   bookingRulesVersion?: number;

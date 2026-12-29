@@ -64,12 +64,26 @@ export const visitQuestions: { question: Localized; answer: Localized; guide?: s
     guide: 'visit-fees-explained',
   },
   {
+    question: text(
+      '预约后可以改时间吗？',
+      '予約の日時は変更できますか？',
+      'Can I change the time after booking?',
+    ),
+    answer: text(
+      '可以。开始2小时前，在订单里选择新的时间，店铺和技师同意后生效，不收手续费。即时预约不能改时间。',
+      'はい。開始2時間前までに予約画面で新しい日時を選び、店舗と担当者が承諾すると変更されます。手数料はかかりません。即時予約は変更できません。',
+      'Yes. Pick a new time from your booking until 2 hours before the start. It changes once the shop and the therapist agree, and there is no change fee. Instant visits cannot be moved.',
+    ),
+    guide: 'change-or-cancel-a-booking',
+  },
+  {
     question: text('可以取消吗？', 'キャンセルできますか？', 'Can I cancel?'),
     answer: text(
       '店铺受理前取消免费。受理后，按预约时显示的取消条件处理。',
       '店舗の受付前なら無料です。受付後は、予約時に表示されたキャンセル条件に従います。',
       'Cancelling is free until the shop accepts. After that, the terms shown when you booked apply.',
     ),
+    guide: 'change-or-cancel-a-booking',
   },
   {
     question: text(

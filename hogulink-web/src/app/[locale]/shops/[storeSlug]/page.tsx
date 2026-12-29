@@ -125,6 +125,7 @@ export default async function Page({
           services.flatMap((c) =>
             c.variants.map((v) => ({
               name: v.offering.name[l],
+              about: v.offering.description?.[l],
               minutes: v.offering.durationMinutes,
               total: v.freeTotal,
             })),
@@ -315,6 +316,7 @@ export default async function Page({
                   </span>
                   <div className="storefront-menu-copy">
                     <h3>{o.name[l]}</h3>
+                    {o.description && <p>{o.description[l]}</p>}
                     <ModePrices locale={l} prices={choiceModePrices(c.variants, undefined, true)} />
                   </div>
                   <ArrowRight size={18} />
@@ -417,6 +419,12 @@ export default async function Page({
                 )}
               </>
             )}
+            <p>
+              {vt(l, 'moveNote')}{' '}
+              <Link className="underlined" href={`/${l}/guides/change-or-cancel-a-booking`}>
+                {vt(l, 'moveGuide')}
+              </Link>
+            </p>
           </details>
         </div>
         <section id="business-info" className="storefront-section">

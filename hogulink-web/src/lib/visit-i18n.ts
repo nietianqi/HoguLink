@@ -42,6 +42,16 @@ const words = {
   shopAbout: ['お店について', 'About the shop', '了解这家店铺'],
   serviceMenu: ['サービスと料金', 'Services & prices', '服务项目与费用'],
   team: ['お店のセラピスト', 'Meet the team', '店铺技师'],
+  moveNote: [
+    '確定した日時指定の予約は、開始2時間前まで日時の変更を依頼できます。手数料はかからず、店舗と担当者の承諾後に変わります。',
+    'You can ask to move a confirmed scheduled booking until 2 hours before the start. There is no change fee, and it moves once the shop and therapist agree.',
+    '指定时间的预约确认后，开始2小时前可以申请改时间。不收手续费，店铺和技师同意后生效。',
+  ],
+  moveGuide: [
+    '日時変更とキャンセル料の詳細',
+    'More on changing and cancelling',
+    '改时间与取消费的详细说明',
+  ],
   visitInfo: ['ご予約の前に', 'Before your visit', '预约前须知'],
   plan: ['あなたのひと息を、予約。', 'Make time for yourself.', '为自己，预留一段时光。'],
   preview: ['空き時間と料金を確認', 'Check times & prices', '查看时段与费用'],

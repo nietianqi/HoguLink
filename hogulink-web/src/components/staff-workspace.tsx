@@ -1629,6 +1629,7 @@ export function StaffWorkspace({ locale: l }: { locale: Locale }) {
                               ? ft(l, 'valid')
                               : ft(l, 'needsReview')}
                           </small>
+                          {o.description && <p>{o.description[l]}</p>}
                         </div>
                       ))}
                     </section>

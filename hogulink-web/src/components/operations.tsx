@@ -962,6 +962,9 @@ export function Operations({
                               <dd>
                                 {b.quote.serviceName?.[l] ?? af(l, 'bookedService')} ·{' '}
                                 {(b.quote.endAt - b.quote.startAt) / 60000} {t(l, 'minutes')}
+                                {b.quote.serviceDescription && (
+                                  <p className="service-about">{b.quote.serviceDescription[l]}</p>
+                                )}
                               </dd>
                             </div>
                             <div>

@@ -79,6 +79,9 @@ export function PartnerOrderFlow({
           {sv(l, b.quote.fulfillmentMode ?? 'HOME_VISIT')}
         </span>
         <h2>{b.quote.serviceName?.[l] ?? pf(l, 'service')}</h2>
+        {role === 'STAFF' && b.quote.serviceDescription && (
+          <p className="partner-order-about">{b.quote.serviceDescription[l]}</p>
+        )}
         <div className="partner-order-meta">
           <span>
             <CalendarDays size={16} />

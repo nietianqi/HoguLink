@@ -17,9 +17,12 @@ import { requireAdmin, currentAdmin } from './admin-access.js';
 import { ensure } from './errors.js';
 
 const text = z.string().trim().min(2).max(80);
+const about = z.string().trim().min(10).max(200);
+const description = z.object({ ja: about, en: about, 'zh-cn': about }).strict();
 const proposalInput = z
   .object({
     name: z.object({ ja: text, en: text, 'zh-cn': text }).strict(),
+    description: description.optional(),
     durationMinutes: serviceMinutes,
     fulfillmentMode: z.enum(['HOME_VISIT', 'IN_STORE']),
     price: z.number().int().min(1000).max(200000),
@@ -137,6 +140,71 @@ export class MerchantServiceCatalog {
       return proposal;
     });
   }
+  /**
+   * Describes a service already on the menu. The current text stays public until the platform
+   * approves the new one; sending again before the review replaces what is waiting.
+   */
+  async describe(actor: Actor, offeringId: string, input: unknown) {
+    const data = z.object({ description }).strict().parse(input);
+    return this.run(async (tx) => {
+      const store = await this.shop(tx, actor);
+      const o = await tx.get<Offering>('offerings', offeringId);
+      ensure(o?.storeId === store.id, 'NOT_FOUND', 'Service not found.', 404);
+      ensure(
+        o.approved && o.regulatoryCategory === 'RELAXATION',
+        'FORBIDDEN',
+        'Only approved relaxation services can be edited.',
+        403,
+      );
+      const waiting = await tx.find<ServiceProposal>('serviceProposals', {
+        storeId: store.id,
+        status: 'PENDING',
+      });
+      const prior = waiting.find((p) => p.kind === 'DESCRIPTION' && p.offeringId === o.id);
+      const same = (value?: Offering['description']) =>
+        value && (['ja', 'en', 'zh-cn'] as const).every((l) => value[l] === data.description[l]);
+      if (prior && same(prior.description)) return prior;
+      ensure(
+        !same(o.description),
+        'DESCRIPTION_UNCHANGED',
+        'This description is already public.',
+        409,
+      );
+      ensure(
+        prior || waiting.length < 20,
+        'SERVICE_QUEUE_FULL',
+        'Resolve pending projects before submitting more.',
+        409,
+      );
+      const proposal: ServiceProposal = {
+        id: prior?.id ?? `service_${randomUUID()}`,
+        storeId: store.id,
+        // Reviewers holding the earlier text are told that it changed.
+        version: (prior?.version ?? 0) + 1,
+        status: 'PENDING',
+        kind: 'DESCRIPTION',
+        offeringId: o.id,
+        name: o.name,
+        description: data.description,
+        durationMinutes: o.durationMinutes,
+        fulfillmentMode: o.fulfillmentMode ?? 'HOME_VISIT',
+        price: o.price,
+        transportFee: o.transportFee,
+        listingIds: [],
+        createdAt: prior?.createdAt ?? this.now(),
+      };
+      await tx.put('serviceProposals', proposal);
+      await tx.put<Audit>('audit', {
+        id: randomUUID(),
+        actorId: actor.id,
+        actorRole: actor.role,
+        action: 'SERVICE_SUBMITTED',
+        detail: proposal.id,
+        at: this.now(),
+      });
+      return proposal;
+    });
+  }
   async queue(actor: Actor): Promise<ServiceProposalReview[]> {
     return this.run(async (tx) => {
       requireAdmin(await currentAdmin(tx, actor), 'supply.read');
@@ -149,7 +217,16 @@ export class MerchantServiceCatalog {
           const x = await tx.get<Listing>('listings', id);
           if (x?.storeId === s.id) staffNames.push(x.name);
         }
-        items.push({ ...p, storeName: s.name, staffNames });
+        const current =
+          p.kind === 'DESCRIPTION'
+            ? (await tx.get<Offering>('offerings', p.offeringId!))?.description
+            : undefined;
+        items.push({
+          ...p,
+          storeName: s.name,
+          staffNames,
+          ...(current ? { currentDescription: current } : {}),
+        });
       }
       return items.sort((a, b) => a.createdAt - b.createdAt);
     });
@@ -169,7 +246,12 @@ export class MerchantServiceCatalog {
       ensure(p, 'NOT_FOUND', 'Project not found.', 404);
       ensure(p.version === d.version, 'VERSION_CONFLICT', 'Project changed.', 409);
       ensure(p.status === 'PENDING', 'INVALID_STATE', 'Project already reviewed.', 409);
-      if (d.approve) {
+      if (d.approve && p.kind === 'DESCRIPTION') {
+        const o = await tx.get<Offering>('offerings', p.offeringId!);
+        ensure(o?.storeId === p.storeId, 'NOT_FOUND', 'Service not found.', 404);
+        // Price and terms are untouched, so quotes already given stay valid.
+        await tx.put('offerings', { ...o, description: p.description });
+      } else if (d.approve) {
         const s = await tx.get<Store>('stores', p.storeId);
         ensure(s?.active && s.approved, 'FORBIDDEN', 'Shop unavailable.', 403);
         const members = await this.members(tx, s, p);
@@ -177,6 +259,7 @@ export class MerchantServiceCatalog {
           id: p.id,
           storeId: p.storeId,
           name: p.name,
+          ...(p.description ? { description: p.description } : {}),
           durationMinutes: p.durationMinutes,
           fulfillmentMode: p.fulfillmentMode,
           price: p.price,

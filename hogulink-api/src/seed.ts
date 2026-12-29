@@ -244,6 +244,120 @@ export async function seedDemoServices(repo: Repository) {
   await addDemoMenus(repo, 'demo-duration-services-v1', durationDemoOfferings);
 }
 
+/** Fictional menu descriptions: what is covered and how, never results or qualifications. */
+export const demoMenuDescriptions: Record<string, NonNullable<Offering['description']>> = {
+  'store-nagi-60': local(
+    '首・肩・背中を中心に、全身をひと通り。予定の合間や就寝前の短い休憩に。楽な服装のまま受けられます。',
+    'Covers the whole body once, with most of the time on the neck, shoulders and back. Suits a short break or the end of the day. Stay in comfortable clothes.',
+    '以颈、肩、背为主，全身走一遍。适合行程间隙或睡前短暂休息，穿宽松衣物即可。',
+  ),
+  'store-nagi-90': local(
+    '全身に加えて、ご希望の場所に15分ほど長く時間を使います。場所は始める前に伺います。',
+    'The whole body, plus about 15 extra minutes on the area you choose. Your therapist asks before starting.',
+    '除全身外，在你想多放松的部位多花约15分钟，开始前会先询问。',
+  ),
+  'store-nagi-120': local(
+    '首から足先まで、急がずに進めます。途中で体勢を変えたり、水分をとったりする時間も含みます。',
+    'From neck to feet at an unhurried pace, with time to change position or drink some water along the way.',
+    '从颈部到双脚慢慢进行，途中换姿势、喝水休息的时间也包含在内。',
+  ),
+  'store-sora-60': local(
+    'はじめての方に向けた内容です。力加減を確認しながら、背中と脚を中心に進めます。',
+    'Made for a first visit. Focuses on the back and legs, checking the pressure with you along the way.',
+    '适合第一次体验。以背部和腿部为主，边进行边确认力度。',
+  ),
+  'store-sora-90': local(
+    '背中と脚に、腕と手を加えた内容です。旅行でよく歩いた日や、荷物の多かった日の夜に。',
+    'Back and legs, with arms and hands added. For the evening after a day of walking or carrying bags.',
+    '在背部和腿部之外加上手臂和双手，适合走了很多路或提了很多行李的晚上。',
+  ),
+  'store-sora-120': local(
+    '全身を2回に分けて進めます。前半はしっかりめ、後半は軽い力です。',
+    'The whole body in two rounds: firmer in the first half, lighter in the second.',
+    '全身分两轮进行，前半段力度稍重，后半段放轻。',
+  ),
+  'store-mori-60': local(
+    '首・肩・背中・脚のうち、長く受けたい場所を2つ、始めるときにお伝えください。',
+    'Tell your therapist at the start which two areas should get more time: neck, shoulders, back or legs.',
+    '开始时告诉技师想多放松的两个部位即可，可从颈、肩、背、腿中选择。',
+  ),
+  'store-mori-90': local(
+    '全身をひと通り進め、最後の15分は首と肩に使います。',
+    'The whole body once, with the last 15 minutes kept for the neck and shoulders.',
+    '全身走一遍，最后15分钟留给颈部和肩部。',
+  ),
+  'store-mori-120': local(
+    'うつ伏せ・横向き・仰向けと体勢を変えながら、全身をゆっくり進めます。',
+    'The whole body at a slow pace, lying face down, on your side and then on your back.',
+    '依次采用俯卧、侧卧和仰卧，慢慢放松全身。',
+  ),
+  'store-mori-shoulder-60': local(
+    '首の付け根から肩、肩甲骨のまわりまで、上半身だけに時間を使います。座ったままでも受けられます。',
+    'All of the time goes to the upper body: the base of the neck, the shoulders and around the shoulder blades. You can stay seated if you prefer.',
+    '时间全部用在上半身：颈根、肩部和肩胛骨周围。也可以坐着进行。',
+  ),
+  'store-mori-leg-60': local(
+    '足の裏からひざのまわりまで、脚だけに時間を使います。よく歩いた日に。',
+    'Legs only, from the soles of the feet to around the knees. For days with a lot of walking.',
+    '只做腿部，从脚底到膝盖周围，适合走了很多路的一天。',
+  ),
+  'store-mori-fullbody-90': local(
+    '背中・腕・脚・首の順に、それぞれ同じくらいの時間で全身を進めます。',
+    'Back, arms, legs and neck in that order, with about the same time for each.',
+    '按背、手臂、腿、颈的顺序进行，每个部位时间大致相同。',
+  ),
+  'store-sora-light-60': local(
+    '軽い力で進める60分です。強い圧が苦手な方や、会話をしながら過ごしたい方に。',
+    'Sixty minutes with a light touch, for guests who do not like firm pressure or who enjoy a chat.',
+    '全程力度较轻的60分钟，适合不喜欢重力度，或想边聊边休息的顾客。',
+  ),
+  'store-sora-back-90': local(
+    '肩から腰のまわりまで、背中側に長く時間を使います。うつ伏せがつらいときは横向きでも受けられます。',
+    'Longer time on the back, from the shoulders to the waist. Lie on your side if lying face down is uncomfortable.',
+    '从肩到腰，把较多时间留给背部。俯卧不舒服时可以改为侧卧。',
+  ),
+  'store-sora-deep-120': local(
+    '会話を控えめにして、静かに過ごす120分です。照明や音楽のご希望は、始める前にお伝えください。',
+    'Two quiet hours with little conversation. Tell your therapist before the start if you would like dimmer lights or music.',
+    '安静的两小时，尽量少说话。想调暗灯光或放音乐，开始前告诉技师即可。',
+  ),
+  'store-mori-hand-45': local(
+    '手のひらから前腕、ひじの上までを、左右同じ時間で進めます。いすに座ったまま受けられます。',
+    'Palms, forearms and just above the elbows, with equal time on each side. You stay seated in a chair.',
+    '从手掌、前臂到肘部上方，左右时间相同，坐在椅子上即可。',
+  ),
+  'store-sora-shoulder-75': local(
+    '肩と背中に60分、最後に首と頭のまわりに15分を使います。',
+    'Sixty minutes on the shoulders and back, then fifteen on the neck and head.',
+    '肩背60分钟，最后15分钟放松颈部和头部。',
+  ),
+  'store-mori-body-leg-105': local(
+    '全身に70分、そのあと脚に35分を使います。歩くことの多い旅行の日に。',
+    'Seventy minutes for the whole body, then thirty-five for the legs. A good fit for travel days with a lot of walking.',
+    '全身70分钟，之后腿部35分钟，适合走路较多的旅行日。',
+  ),
+};
+
+/** Demo-only: describes the sample menus once, leaving anything a shop has renamed or described. */
+export async function seedDemoMenuDescriptions(repo: Repository) {
+  if ((process.env.APP_MODE ?? 'demo') !== 'demo' || process.env.SEED_DEMO_DATA === '0') return;
+  await repo.transaction(async (tx) => {
+    const marker = 'demo-menu-descriptions-v1';
+    if (!(await tx.get('meta', 'seed-v1')) || (await tx.get('meta', marker))) return;
+    for (const sample of [...offerings, ...featuredDemoOfferings, ...durationDemoOfferings]) {
+      const current = await tx.get<Offering>('offerings', sample.id);
+      if (
+        current?.storeId === sample.storeId &&
+        current.durationMinutes === sample.durationMinutes &&
+        !current.description &&
+        locales.every((l) => current.name[l] === sample.name[l])
+      )
+        await tx.put('offerings', { ...current, description: demoMenuDescriptions[sample.id] });
+    }
+    await tx.put('meta', { id: marker, createdAt: Date.now() });
+  });
+}
+
 async function addDemoMenus(repo: Repository, marker: string, batch: Offering[]) {
   await repo.transaction(async (tx) => {
     if (!(await tx.get('meta', 'seed-v1')) || (await tx.get('meta', marker))) return;

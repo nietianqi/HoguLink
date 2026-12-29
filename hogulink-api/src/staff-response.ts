@@ -53,6 +53,7 @@ export function staffBookingView(booking: Booking) {
       'offeringId',
       'offeringVersion',
       'serviceName',
+      'serviceDescription',
       'regulatoryCategory',
       'storeRuleVersion',
       'bookingRulesVersion',

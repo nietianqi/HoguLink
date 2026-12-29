@@ -352,3 +352,51 @@
   color: var(--ink);
   font-weight: 600;
 }
+
+/* What a service covers, in the shop's words. */
+.service-about,
+.merchant-service-about,
+.storefront-menu-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.storefront-menu-copy p {
+  margin-bottom: 8px;
+}
+.merchant-pill + .merchant-service-about {
+  margin-top: 10px;
+}
+.visit-service-picker + .service-about {
+  margin-top: 12px;
+}
+dd > .service-about {
+  margin-top: 4px;
+  font-weight: 400;
+}
+.partner-order-about {
+  margin: -4px 0 16px;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.staff-service > p {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.service-about-review > div {
+  flex: 1 1 220px;
+}
+.service-about-review dd {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}

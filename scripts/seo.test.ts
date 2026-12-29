@@ -309,9 +309,14 @@ test('a visiting shop never gets a place of business; a reviewed venue does', ()
   const visiting = shopData(
     'en',
     store,
-    [{ name: 'Relax', minutes: 60, total: 8200 }],
+    [
+      { name: 'Relax', about: 'Neck, shoulders and back.', minutes: 60, total: 8200 },
+      { name: 'Plain', minutes: 90, total: 9900 },
+    ],
     ['HOME_VISIT'],
-  );
+  ) as Record<string, any>;
+  assert.equal(visiting.makesOffer[0].itemOffered.description, 'Neck, shoulders and back.');
+  assert.equal('description' in visiting.makesOffer[1].itemOffered, false);
   assert.equal(visiting['@type'], 'Organization');
   assert.equal(visiting.address, undefined);
   assert.doesNotMatch(JSON.stringify(visiting), /Registered office|private@|aggregateRating/);

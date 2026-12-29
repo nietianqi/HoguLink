@@ -866,6 +866,7 @@ export class Engine {
         merchantId: store.merchantId,
         offeringVersion: offering.version,
         serviceName: { ...offering.name },
+        ...(offering.description ? { serviceDescription: { ...offering.description } } : {}),
         regulatoryCategory: offering.regulatoryCategory,
         storeRuleVersion: store.ruleVersion,
         endAt: data.startAt + offering.durationMinutes * minute,

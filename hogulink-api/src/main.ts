@@ -6,7 +6,13 @@ import { ApiController } from './controller.js';
 import { Repository } from './repository.js';
 import { Engine } from './engine.js';
 import { assertDemoRuntime } from './config.js';
-import { seed, seedDemoDetails, seedDemoPromotion, seedDemoServices } from './seed.js';
+import {
+  seed,
+  seedDemoDetails,
+  seedDemoMenuDescriptions,
+  seedDemoPromotion,
+  seedDemoServices,
+} from './seed.js';
 import { seedDemoCommunity } from './community.js';
 import { bootstrapAdmin } from './employees.js';
 import { startBackground } from './background.js';
@@ -23,6 +29,7 @@ if ((process.env.APP_MODE ?? 'demo') === 'demo') await bootstrapAdmin(repo);
 const engine = new Engine(repo);
 if ((process.env.APP_MODE ?? 'demo') === 'demo' && process.env.SEED_DEMO_DATA !== '0') {
   await seedDemoServices(repo);
+  await seedDemoMenuDescriptions(repo);
   await seedDemoDetails(engine);
   await seedDemoPromotion(engine);
   await seedDemoCommunity(engine);

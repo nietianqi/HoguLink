@@ -1231,6 +1231,14 @@ export function Operations({
                             <summary>{pf(l, 'exceptions')}</summary>
                             <p>{pf(l, 'exceptionHelp')}</p>
                             <div className="booking-actions">
+                              <RescheduleAction
+                                locale={l}
+                                booking={b}
+                                role="MERCHANT"
+                                label="propose"
+                                className="button secondary small"
+                                onUpdated={() => void task(refresh)}
+                              />
                               {active &&
                                 !['IN_SERVICE', 'AWAITING_COMPLETION'].includes(b.status) && (
                                   <button

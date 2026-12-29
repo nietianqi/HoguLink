@@ -432,15 +432,21 @@ export const RESCHEDULE_RULES = {
   horizonDays: 30,
   maxAccepted: 2,
   maxRequests: 5,
+  /** Times the shop may suggest on one order; these never use up the customer's own changes. */
+  maxProposals: 3,
   /** Time to answer: the short window applies when the earlier start is within a day. */
   respondMinutes: 240,
   sameDayRespondMinutes: 30,
   /** Every answer is due before the therapist may depart for the earlier start. */
   respondBeforeStartMinutes: 90,
 } as const;
-/** One request to move the visit; nothing on the order changes until both sides agree. */
+/** One request to move the visit; nothing on the order changes until everyone asked agrees. */
 export type VisitReschedule = {
   id: string;
+  /** Set when the shop suggested the time; the customer then answers too, and never pays more. */
+  requestedBy?: 'MERCHANT';
+  /** The shop's explanation for its suggestion, shown to everyone on the order. */
+  reason?: string;
   /** CLOSED: the order was cancelled or rearranged before everyone answered. */
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED' | 'CLOSED';
   startAt: number;
@@ -456,10 +462,12 @@ export type VisitReschedule = {
   requestedAt: number;
   respondBy: number;
   respondedAt?: number;
+  /** Only for a shop's suggestion: asking for a time is the customer's own agreement. */
+  customerAgreedAt?: number;
   shopAgreedAt?: number;
   staffAgreedAt?: number;
   /** A therapist's decline and its reason are shown to the shop only. */
-  declinedBy?: 'MERCHANT' | 'STAFF';
+  declinedBy?: 'MERCHANT' | 'STAFF' | 'CUSTOMER';
   note?: string;
   resourceId?: string;
 };
@@ -476,16 +484,35 @@ export const rescheduleStage = (b: Reschedulable) =>
   !b.checkIn;
 export const openReschedule = (b: Pick<Booking, 'reschedules'>) =>
   b.reschedules?.find((x) => x.status === 'PENDING');
-/** Moves still possible; every request also counts towards its own limit. */
-export const rescheduleRemaining = (b: Pick<Booking, 'reschedules'>) =>
-  Math.max(
+/** Who still has to agree before the visit moves. */
+export const rescheduleAwaits = (
+  move: Pick<
+    VisitReschedule,
+    'requestedBy' | 'customerAgreedAt' | 'shopAgreedAt' | 'staffAgreedAt'
+  >,
+) => {
+  const waiting: ('CUSTOMER' | 'MERCHANT' | 'STAFF')[] = [];
+  if (move.requestedBy === 'MERCHANT' && !move.customerAgreedAt) waiting.push('CUSTOMER');
+  if (!move.shopAgreedAt) waiting.push('MERCHANT');
+  if (!move.staffAgreedAt) waiting.push('STAFF');
+  return waiting;
+};
+/** Requests still possible. The customer's changes and the shop's suggestions count apart. */
+export const rescheduleRemaining = (
+  b: Pick<Booking, 'reschedules'>,
+  by: 'CUSTOMER' | 'MERCHANT' = 'CUSTOMER',
+) => {
+  const own = (b.reschedules ?? []).filter((x) => (x.requestedBy ?? 'CUSTOMER') === by);
+  return Math.max(
     0,
-    Math.min(
-      RESCHEDULE_RULES.maxAccepted -
-        (b.reschedules ?? []).filter((x) => x.status === 'ACCEPTED').length,
-      RESCHEDULE_RULES.maxRequests - (b.reschedules?.length ?? 0),
-    ),
+    by === 'MERCHANT'
+      ? RESCHEDULE_RULES.maxProposals - own.length
+      : Math.min(
+          RESCHEDULE_RULES.maxAccepted - own.filter((x) => x.status === 'ACCEPTED').length,
+          RESCHEDULE_RULES.maxRequests - own.length,
+        ),
   );
+};
 export type RescheduleBlock =
   'STATE' | 'TOO_LATE' | 'PENDING' | 'LIMIT' | 'PAYMENT' | 'UNAVAILABLE';
 export type RescheduleView = {

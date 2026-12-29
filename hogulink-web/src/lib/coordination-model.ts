@@ -23,7 +23,9 @@ export function nextWork(b: Booking): CoordinationText {
     return 'arrange';
   if (b.staffTaskStatus === 'OFFERED') return 'confirm';
   const move = openReschedule(b);
-  return move ? (move.shopAgreedAt ? 'moveWaiting' : 'moveAsked') : 'visit';
+  if (!move) return 'visit';
+  if (move.requestedBy) return 'moveSuggested';
+  return move.shopAgreedAt ? 'moveWaiting' : 'moveAsked';
 }
 /** When the current step is due; steps without a deadline return nothing. */
 export function workDeadline(b: Booking): number | undefined {

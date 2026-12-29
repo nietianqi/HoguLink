@@ -1,4 +1,4 @@
-import type { Locale } from '@hogulink/contracts';
+import type { Locale, VisitReschedule } from '@hogulink/contracts';
 const words = {
   open: ['日時を変更', 'Change the time', '申请改期'],
   title: ['日時の変更', 'Change of time', '改期'],
@@ -111,6 +111,134 @@ const words = {
     '技师理由（仅店铺可见）',
   ],
   another: ['別の日時を選ぶ', 'Choose another time', '选择其他时间'],
+  // The shop suggests a time.
+  propose: ['お客様に別の日時を提案', 'Suggest another time', '向顾客提议改期'],
+  proposeAnother: ['別の日時を提案する', 'Suggest a different time', '提议其他时间'],
+  proposeTitle: ['別の日時を提案する', 'Suggest another time to the customer', '向顾客提议改期'],
+  proposeIntro: [
+    'お客様と担当者の両方が承諾すると変更されます。メニュー・施術時間・場所・担当者はそのままです。',
+    'The time changes once the customer and the therapist both agree. The service, length, place and therapist stay the same.',
+    '顾客和技师都同意后才会改期。项目、时长、地点和技师不变。',
+  ],
+  proposeSoloIntro: [
+    'お客様が承諾すると変更されます。メニュー・施術時間・場所・担当者はそのままです。',
+    'The time changes once the customer agrees. The service, length, place and therapist stay the same.',
+    '顾客同意后就会改期。项目、时长、地点和技师不变。',
+  ],
+  proposePrice: [
+    'お客様の合計は今より高くなりません。時間帯料金が下がる場合は安くなります。',
+    'The customer never pays more than now. If the new time has a lower surcharge, the total goes down.',
+    '顾客的合计不会高于现在；新时间的附加费更低时，合计会相应减少。',
+  ],
+  proposeFee: [
+    'お店からの提案では、変更前のキャンセル料は残りません。',
+    'When the shop suggests the change, no cancellation fee is carried over.',
+    '由店铺提议的改期，不会把原时间的取消费保留到订单上。',
+  ],
+  proposeLeft: [
+    'この予約で提案できるのはあと{n}回です。回答がそろうまで、両方の時間を確保します。',
+    'Suggestions left for this booking: {n}. Both times are held until everyone answers.',
+    '这笔预约还可提议 {n} 次。各方回应之前，两个时段都会保留。',
+  ],
+  reasonLabel: [
+    '提案の理由（お客様と担当者に表示されます）',
+    'Reason (shown to the customer and the therapist)',
+    '提议原因（顾客和技师可见）',
+  ],
+  sendProposal: ['この日時を提案する', 'Send the suggestion', '提交提议'],
+  suggestedTitle: ['お店から日時変更の提案', 'The shop suggests another time', '店铺提议改期'],
+  proposedTitle: [
+    '提案した日時の回答待ち',
+    'Your suggestion is waiting for answers',
+    '改期提议待回应',
+  ],
+  suggestedTo: ['提案された日時', 'Suggested time', '提议的时间'],
+  customer: ['お客様', 'Customer', '顾客'],
+  customerHelp: [
+    '承諾するかどうかはお客様が決められます。断っても費用はかからず、予約は現在の日時のままです。',
+    'It is your choice. Declining costs nothing and your booking keeps its current time.',
+    '是否同意由你决定。拒绝不产生任何费用，预约保持原时间。',
+  ],
+  customerNext: [
+    '承諾後、担当者の承諾がそろうと変更されます。',
+    'If you agree, the time changes once the therapist agrees too.',
+    '你同意后，还需技师同意才会改期。',
+  ],
+  customerLast: [
+    '承諾すると、すぐに日時が変わります。',
+    'If you agree, the time changes right away.',
+    '你同意后立即改期。',
+  ],
+  newFreeUntil: [
+    '変更後は {time} まで無料でキャンセルできます。',
+    'After the change you can cancel free until {time}.',
+    '改期后，{time} 之前可以免费取消。',
+  ],
+  newFreePassed: [
+    '変更後の日時は、すでにキャンセル料がかかる時間帯に入っています。キャンセル条件をご確認ください。',
+    'The new time is already within the period when a cancellation fee applies. Please check the cancellation terms.',
+    '按新时间计算，已进入收取取消费的时段，请先查看取消条件。',
+  ],
+  newKept: [
+    '以前の日時変更で残ったキャンセル料 {fee} は、そのまま予約に残ります。',
+    'The cancellation fee of {fee} kept from your earlier change stays with the booking.',
+    '你之前改期时保留的取消费 {fee} 仍会留在订单上。',
+  ],
+  agreedHelp: [
+    '残りの承諾がそろうと変更されます。それまでは現在の日時のままです。',
+    'The time changes once the others agree too. Until then the current time stays.',
+    '其余各方也同意后才会改期，在此之前保持原时间。',
+  ],
+  staffSuggestedHelp: [
+    'お客様の承諾も必要です。両方がそろうと変更されます。',
+    'The customer must agree too. The time changes once both agree.',
+    '还需顾客同意，双方都同意后才会改期。',
+  ],
+  keep: ['現在の日時のままにする', 'Keep the current time', '保持原时间'],
+  noteCustomer: ['お店への理由（任意）', 'Reason for the shop (optional)', '给店铺的理由（选填）'],
+  withdrawProposal: ['提案を取り下げる', 'Withdraw the suggestion', '撤回提议'],
+  suggestedReason: ['お店からの理由', 'The shop’s reason', '店铺说明的原因'],
+  fromCustomer: ['お客様の理由', 'From the customer', '顾客说明'],
+  shopTOO_LATE: [
+    '開始まで2時間を切ったため、提案できません。お客様にメッセージでご連絡ください。',
+    'It is less than 2 hours before the start. Please message the customer.',
+    '距开始不足 2 小时，无法提议改期，请发消息联系顾客。',
+  ],
+  shopLIMIT: [
+    'この予約で提案できる回数の上限に達しました。',
+    'No more suggestions are possible for this booking.',
+    '这笔预约的提议次数已用完。',
+  ],
+  shopPAYMENT: [
+    'お客様のお支払いの確認が済むまで、提案できません。',
+    'The customer’s payment has to be confirmed first.',
+    '需等顾客完成支付确认后才能提议改期。',
+  ],
+  shopNone: [
+    '今後2週間に、担当者が対応できる別の日時がありません。',
+    'The therapist has no other open time in the next two weeks.',
+    '未来两周内，这位技师没有其他可安排的时间。',
+  ],
+  shopPENDING: [
+    'お店から日時変更の提案があります',
+    'The shop suggests another time',
+    '店铺提议改期，请查看',
+  ],
+  shopDECLINED: [
+    '日時の変更は成立しませんでした。予約は元の日時のままです。',
+    'The time was not changed. The booking keeps its original time.',
+    '改期未达成，预约保持原时间。',
+  ],
+  shopEXPIRED: [
+    '期限までに回答がそろわず、提案は終了しました。予約は元の日時のままです。',
+    'The suggestion ended before everyone answered. The booking keeps its original time.',
+    '各方未在期限内回应，提议已结束，预约保持原时间。',
+  ],
+  shopWITHDRAWN: [
+    'お店が提案を取り下げました。予約は元の日時のままです。',
+    'The shop withdrew its suggestion. The booking keeps its original time.',
+    '店铺已撤回提议，预约保持原时间。',
+  ],
   PENDING: [
     '日時変更の回答を待っています',
     'Waiting for an answer on the new time',
@@ -220,5 +348,8 @@ export const mv = (l: Locale, k: RescheduleText, values: Record<string, string |
     (text, [name, value]) => text.replace(`{${name}}`, String(value)),
     words[k][l === 'ja' ? 0 : l === 'en' ? 1 : 2],
   );
+/** How a request stands; a suggestion from the shop is not described as the customer's wish. */
+export const moveStatus = (l: Locale, status: VisitReschedule['status'], byShop?: boolean) =>
+  mv(l, byShop && status !== 'ACCEPTED' && status !== 'CLOSED' ? `shop${status}` : status);
 export const rescheduleError = (l: Locale, code?: string) =>
   mv(l, code && code in words ? (code as RescheduleText) : 'error');

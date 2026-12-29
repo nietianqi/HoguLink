@@ -1,12 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RESCHEDULE_RULES, type Booking, type VisitReschedule } from '@hogulink/contracts';
+import {
+  RESCHEDULE_RULES,
+  makeCancellationPolicy,
+  type Booking,
+  type VisitReschedule,
+} from '@hogulink/contracts';
 import {
   canAskReschedule,
+  freeCancelUntil,
   rescheduleOutcome,
+  rescheduleSettles,
   rescheduleToAnswer,
 } from '../hogulink-web/src/lib/reschedule-model';
-import { mv, rescheduleError } from '../hogulink-web/src/lib/reschedule-i18n';
+import { moveStatus, mv, rescheduleError } from '../hogulink-web/src/lib/reschedule-i18n';
 import { nextWork, workDeadline } from '../hogulink-web/src/lib/coordination-model';
 import { customerNextStep } from '../hogulink-web/src/lib/customer-order-model';
 import { needsAttention } from '../hogulink-web/src/lib/desktop-model';
@@ -161,6 +168,76 @@ test('the customer sees the pending request first, then its outcome', () => {
     customerNextStep({ ...pending, paymentStatus: 'FAILED', paymentActionBy: now + 60000 }).key,
     'paymentAction',
   );
+});
+
+test('a time the shop suggests waits for the customer and the therapist', () => {
+  const suggestion = (changes: Partial<VisitReschedule> = {}) =>
+    booking({ reschedules: [move({ requestedBy: 'MERCHANT', shopAgreedAt: now, ...changes })] });
+  const open = suggestion();
+  assert.equal(rescheduleToAnswer(open, 'CUSTOMER')?.id, 'move-1');
+  assert.equal(rescheduleToAnswer(open, 'STAFF')?.id, 'move-1');
+  assert.equal(rescheduleToAnswer(open, 'MERCHANT'), undefined);
+  assert.equal(needsAttention(open, 'CUSTOMER'), true);
+  assert.equal(needsAttention(open, 'MERCHANT'), false);
+  assert.equal(nextWork(open), 'moveSuggested');
+  assert.equal(workDeadline(open), now + 3600000);
+  assert.equal(customerNextStep(open).key, 'moveSuggested');
+  assert.equal(customerNextStep(open).action, 'answerReschedule');
+  const lists = (b: Booking) => {
+    const work = merchantWorkday([b]);
+    return [work.attention.length, work.waitingStaff.length, work.waitingCustomer.length];
+  };
+  assert.deepEqual(lists(open), [0, 1, 1]);
+  const agreed = suggestion({ customerAgreedAt: now });
+  assert.deepEqual(lists(agreed), [0, 1, 0]);
+  assert.equal(needsAttention(agreed, 'CUSTOMER'), false);
+  assert.equal(customerNextStep(agreed).key, 'moveAgreed');
+  assert.deepEqual(lists(suggestion({ staffAgreedAt: now })), [0, 0, 1]);
+  // Only the last missing answer moves the visit; in a SOLO shop one answer covers two.
+  assert.equal(rescheduleSettles(open, 'CUSTOMER'), false);
+  assert.equal(rescheduleSettles(agreed, 'STAFF'), true);
+  assert.equal(rescheduleSettles(suggestion({ staffAgreedAt: now }), 'CUSTOMER'), true);
+  const asked = booking({ reschedules: [move()] });
+  assert.equal(rescheduleSettles(asked, 'MERCHANT'), false);
+  assert.equal(rescheduleSettles({ ...asked, acceptanceMode: 'SOLO' }, 'MERCHANT'), true);
+});
+
+test('suggestions and the customer’s own changes have separate limits', () => {
+  const suggestions = Array.from({ length: RESCHEDULE_RULES.maxProposals }, () =>
+    move({ status: 'ACCEPTED', requestedBy: 'MERCHANT' }),
+  );
+  const used = booking({ reschedules: suggestions });
+  assert.equal(canAskReschedule(used, 'MERCHANT'), false);
+  assert.equal(canAskReschedule(used), true);
+  const moved = booking({
+    reschedules: Array.from({ length: RESCHEDULE_RULES.maxAccepted }, () =>
+      move({ status: 'ACCEPTED' }),
+    ),
+  });
+  assert.equal(canAskReschedule(moved), false);
+  assert.equal(canAskReschedule(moved, 'MERCHANT'), true);
+  assert.equal(canAskReschedule(booking({ reschedules: [move()] }), 'MERCHANT'), false);
+});
+
+test('the free cancellation time of a new start follows the terms on the order', () => {
+  const start = now + 10 * 86400000;
+  assert.equal(
+    freeCancelUntil(makeCancellationPolicy('STANDARD_24H', 'test'), start),
+    start - 24 * 3600000,
+  );
+  assert.equal(
+    freeCancelUntil(makeCancellationPolicy('FLEXIBLE_2H', 'test'), start),
+    start - 2 * 3600000,
+  );
+});
+
+test('an outcome of the shop’s suggestion is not described as the customer’s wish', () => {
+  for (const l of ['ja', 'en', 'zh-cn'] as const) {
+    for (const status of ['PENDING', 'DECLINED', 'EXPIRED', 'WITHDRAWN'] as const)
+      assert.notEqual(moveStatus(l, status, true), moveStatus(l, status));
+    for (const status of ['ACCEPTED', 'CLOSED'] as const)
+      assert.equal(moveStatus(l, status, true), moveStatus(l, status));
+  }
 });
 
 test('copy fills in every value and unknown errors stay understandable', () => {

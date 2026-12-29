@@ -45,7 +45,7 @@ export function PartnerOrderFlow({
   const stage = workOrderStage(b),
     next = nextWork(b),
     due = workDeadline(b),
-    moving = next === 'moveAsked' || next === 'moveWaiting';
+    moving = next === 'moveAsked' || next === 'moveWaiting' || next === 'moveSuggested';
   const event = nextEvent(b);
   const staffLabel: StaffTextKey | undefined = canRespond(b)
     ? 'accept'
@@ -99,7 +99,16 @@ export function PartnerOrderFlow({
           <span>{pf(l, 'current')}</span>
           <strong>
             {moving
-              ? ot(l, rescheduleToAnswer(b, role) ? 'moveAsked' : 'moveWaiting')
+              ? ot(
+                  l,
+                  rescheduleToAnswer(b, role)
+                    ? next === 'moveSuggested'
+                      ? 'moveSuggestedStaff'
+                      : 'moveAsked'
+                    : role === 'MERCHANT'
+                      ? next
+                      : 'moveWaiting',
+                )
               : role === 'STAFF' && staffLabel
                 ? ft(l, staffLabel)
                 : stage === null

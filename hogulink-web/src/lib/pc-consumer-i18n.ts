@@ -81,6 +81,17 @@ const copy = {
     'Your request for another time is waiting for an answer. Until both agree, your booking keeps its current time.',
     '改期申请等待回应。店铺和技师都同意之前，预约保持原时间。',
   ],
+  moveSuggested: [
+    'お店から日時変更の提案があります。承諾するまで、予約は現在の日時のままです。',
+    'The shop suggests another time. Your booking keeps its current time unless you agree.',
+    '店铺提议改期，请查看并决定。在你同意之前，预约保持原时间。',
+  ],
+  moveAgreed: [
+    '日時変更の承諾を受け付けました。担当者の承諾がそろうまで、予約は現在の日時のままです。',
+    'You agreed to the new time. Until the therapist agrees too, your booking keeps its current time.',
+    '你已同意改期，还在等待技师回应。在此之前，预约保持原时间。',
+  ],
+  answerReschedule: ['提案を確認する', 'Review the suggestion', '查看改期提议'],
   viewReschedule: ['日時変更の状況を見る', 'View the request', '查看改期申请'],
   homeReady: [
     'ご予約が確定しました。日時と出張先住所をご確認ください。',

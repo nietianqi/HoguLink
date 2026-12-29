@@ -289,8 +289,12 @@ let moved = await call(c, `bookings/${(await book(false)).id}`);
 const original = moved.quote;
 const reschedule = (actor, b, body, status = 200) =>
   call(actor, `bookings/${b.id}/reschedule`, { version: b.version, ...body }, status);
-for (const cookie of [otherStaff, otherShop, s, m])
-  await call(cookie, `bookings/${moved.id}/reschedule`, undefined, 403);
+for (const [cookie, status] of [
+  [otherStaff, 403],
+  [otherShop, 404],
+  [s, 403],
+])
+  await call(cookie, `bookings/${moved.id}/reschedule`, undefined, status);
 const times = await call(c, `bookings/${moved.id}/reschedule`);
 const slot = times.slots.find((x) => x.startAt >= original.startAt + 24 * 3600000);
 check(
@@ -338,6 +342,39 @@ check(
 );
 const cost = await call(c, `bookings/${moved.id}/cancellation-preview`);
 check(cost.fee >= times.currentFee, 'A fee already due is kept after the move');
+// The shop may suggest a time too; then the customer decides and never pays more.
+const offers = await call(m, `bookings/${moved.id}/reschedule`);
+const offer = offers.slots.find((x) => x.startAt >= moved.quote.startAt + 24 * 3600000);
+check(
+  !offers.blocked && !!offer && offers.slots.every((x) => x.total <= moved.quote.total),
+  'No time the shop can suggest costs the customer more',
+);
+const suggestion = {
+  action: 'PROPOSE',
+  startAt: offer.startAt,
+  expectedTotal: offer.total,
+  reason: 'The therapist has training that afternoon.',
+};
+await reschedule(c, moved, suggestion, 403);
+await reschedule(m, moved, { ...suggestion, reason: '' }, 422);
+let suggested = await reschedule(m, moved, suggestion);
+check(suggested.quote.startAt === moved.quote.startAt, 'A suggestion alone moves nothing');
+const hint = (await call(c, 'customer/inbox')).items.find((x) => x.targetId === moved.id);
+check(hint?.move === 'PENDING' && hint.moveByShop, 'The inbox says that the shop is asking');
+await reschedule(m, suggested, { action: 'ACCEPT' }, 403);
+suggested = await reschedule(c, suggested, { action: 'DECLINE' });
+check(suggested.quote.startAt === moved.quote.startAt, 'Declining keeps the booked time');
+suggested = await reschedule(m, suggested, suggestion);
+suggested = await reschedule(s, await call(s, `bookings/${moved.id}`), { action: 'ACCEPT' });
+suggested = await reschedule(c, await call(c, `bookings/${moved.id}`), { action: 'ACCEPT' });
+check(
+  suggested.quote.startAt === offer.startAt && suggested.quote.total === offer.total,
+  'The visit moves once the customer and the therapist agree',
+);
+check(
+  (suggested.retainedCancellationFee ?? 0) === (moved.retainedCancellationFee ?? 0),
+  'A change the shop asked for keeps no new fee',
+);
 console.log(
   `Completion HTTP smoke passed: ${checks} checks. Timing, consent, disputes, 72-hour acceptance, timeout, reauthorization, added time, a changed start and single capture verified in memory.`,
 );

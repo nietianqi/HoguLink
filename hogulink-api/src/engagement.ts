@@ -177,7 +177,7 @@ export class EngagementService {
         token: hash([id, b.version, incoming.map((m) => m.id)]),
         replies: incoming.length,
         ...(move && (move.status === 'PENDING' || b.updatedAt - (move.respondedAt ?? 0) < 60_000)
-          ? { move: move.status }
+          ? { move: move.status, ...(move.requestedBy ? { moveByShop: true } : {}) }
           : {}),
       });
     }

@@ -14,6 +14,8 @@ import { voidAddition } from './extension.js';
 
 const minute = 60_000;
 const version = z.number().int().positive();
+/** What one side writes to the other about a time. */
+const words = z.string().trim().min(3).max(300);
 export const rescheduleInput = z.discriminatedUnion('action', [
   z
     .object({
@@ -26,22 +28,31 @@ export const rescheduleInput = z.discriminatedUnion('action', [
       expectedFee: z.number().int().nonnegative(),
     })
     .strict(),
+  z
+    .object({
+      action: z.literal('PROPOSE'),
+      version,
+      startAt: z.number().int().positive(),
+      /** The total the shop saw; it is never above what the customer already agreed to pay. */
+      expectedTotal: z.number().int().nonnegative(),
+      reason: words,
+    })
+    .strict(),
   z.object({ action: z.literal('WITHDRAW'), version }).strict(),
   z.object({ action: z.literal('ACCEPT'), version }).strict(),
-  z
-    .object({ action: z.literal('DECLINE'), version, note: z.string().trim().min(3).max(300) })
-    .strict(),
+  /** Only a customer may turn a suggestion down without saying why. */
+  z.object({ action: z.literal('DECLINE'), version, note: words.optional() }).strict(),
 ]);
 
 /** Why this order cannot take a new request, before looking at any particular time. */
-export function rescheduleBlock(b: Booking, now: number) {
+export function rescheduleBlock(b: Booking, now: number, by: 'CUSTOMER' | 'MERCHANT' = 'CUSTOMER') {
   if (!rescheduleStage(b)) return 'STATE' as const;
   if (openReschedule(b)) return 'PENDING' as const;
   if (b.quote.startAt - now < RESCHEDULE_RULES.leadMinutes * minute) return 'TOO_LATE' as const;
-  if (rescheduleRemaining(b) < 1) return 'LIMIT' as const;
+  if (rescheduleRemaining(b, by) < 1) return 'LIMIT' as const;
   return undefined;
 }
-/** Both sides answer before the therapist could leave for whichever start comes first. */
+/** Everyone answers before the therapist could leave for whichever start comes first. */
 export function rescheduleRespondBy(startAt: number, nextStartAt: number, now: number) {
   const earlier = Math.min(startAt, nextStartAt);
   const window =

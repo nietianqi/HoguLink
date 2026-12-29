@@ -1,5 +1,6 @@
 import { openReschedule, type Booking } from '@hogulink/contracts';
 import type { PcConsumerText } from './pc-consumer-i18n';
+import { rescheduleToAnswer } from './reschedule-model';
 
 /** Customer wording uses fulfillment and parallel decisions, never the staff's task instructions. */
 export function customerNextStep(b: Booking): {
@@ -48,13 +49,15 @@ export function customerNextStep(b: Booking): {
       action: 'viewService',
     };
   const move = openReschedule(b);
-  if (move)
+  if (move) {
+    const asked = !!rescheduleToAnswer(b, 'CUSTOMER');
     return {
-      key: 'rescheduling',
+      key: asked ? 'moveSuggested' : move.requestedBy ? 'moveAgreed' : 'rescheduling',
       deadline: move.respondBy,
       target: `#reschedule-${b.id}`,
-      action: 'viewReschedule',
+      action: asked ? 'answerReschedule' : 'viewReschedule',
     };
+  }
   if (b.quote.fulfillmentMode === 'IN_STORE')
     return {
       key: b.checkIn ? 'checkedIn' : 'storeReady',

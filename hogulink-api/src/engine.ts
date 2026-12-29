@@ -13,6 +13,7 @@ import {
   EXTENSION_RULES,
   RESCHEDULE_RULES,
   openReschedule,
+  rescheduleAwaits,
   rescheduleRemaining,
   rescheduleStage,
   travelFeeFor,
@@ -2494,10 +2495,29 @@ export class Engine {
       total: b.quote.total - before + timeSurcharge,
     };
   }
-  private surchargeFor(b: Booking, store: Store, startAt: number) {
-    return timeSurchargeAt(
+  /** A time the shop suggests may cost the customer less, never more. */
+  private surchargeFor(b: Booking, store: Store, startAt: number, by: Actor['role']) {
+    const amount = timeSurchargeAt(
       fulfillmentMode(b.quote) === 'IN_STORE' ? store.venue : effectiveBookingRules(store),
       startAt,
+    );
+    return by === 'MERCHANT' ? Math.min(amount, b.quote.timeSurcharge ?? 0) : amount;
+  }
+  /**
+   * The customer whose conditions a new time has to meet. The shop cannot see how far they are
+   * verified, so its suggestions stay within what every customer may book.
+   */
+  private movingCustomer(actor: Actor, b: Booking): Actor {
+    return actor.role === 'CUSTOMER'
+      ? actor
+      : { id: b.customerId, role: 'CUSTOMER', verificationLevel: 1 };
+  }
+  /** One person runs a SOLO shop, so one answer covers the shop and the therapist. */
+  private answersForBoth(b: Booking, store: Store) {
+    return (
+      b.acceptanceMode === 'SOLO' &&
+      store.acceptanceMode === 'SOLO' &&
+      store.ownerStaffId === b.assignedStaffId
     );
   }
   /** Keeps the bed the order has when it is free at the new time, otherwise another one. */
@@ -2507,8 +2527,8 @@ export class Engine {
     return (await free(preferred ?? b.resourceId))[0] ?? (await free())[0];
   }
   /**
-   * What stops this order from moving to `next`, or nothing. `asking` adds the rules that apply
-   * to the customer's request itself; the rest is checked again when each side agrees.
+   * What stops this order from moving to `next`, or nothing. `asking`, the customer, adds the
+   * rules that apply to the request itself; the rest is checked again when each side agrees.
    */
   private async moveProblem(
     tx: Records,
@@ -2565,7 +2585,7 @@ export class Engine {
       ? p
       : undefined;
   }
-  /** Keeps the new time free for this order while both sides answer; the booked time stays too. */
+  /** Keeps the new time free for this order until everyone answers; the booked time stays too. */
   private async holdMove(tx: Records, b: Booking, next: Quote, request: VisitReschedule) {
     const range = this.buffered(next),
       stretch = rescheduleStretch(this.buffered(b.quote), range);
@@ -2583,23 +2603,29 @@ export class Engine {
         expiresAt: request.respondBy,
       });
   }
-  /** What the customer needs before asking: the times, their totals and the fee that stays. */
+  /**
+   * What the customer needs before asking: the times, their totals and the fee that stays. The
+   * shop gets the times it may suggest, at what the customer would pay.
+   */
   async rescheduleView(actor: Actor, bookingId: string): Promise<RescheduleView> {
-    this.role(actor, 'CUSTOMER');
+    this.role(actor, 'CUSTOMER', 'MERCHANT');
+    const by = actor.role as 'CUSTOMER' | 'MERCHANT';
     return this.read(async (source) => {
       const tx = rememberReads(source);
       const b = await this.getBooking(tx, actor, bookingId);
       const store = await tx.get<Store>('stores', b.storeId);
-      const now = this.now();
+      const now = this.now(),
+        customer = this.movingCustomer(actor, b);
       const currentFee = terminal.has(b.status) ? 0 : this.cancellationCost(actor, b).fee;
-      let blocked: RescheduleView['blocked'] = rescheduleBlock(b, now);
+      let blocked: RescheduleView['blocked'] = rescheduleBlock(b, now, by);
       if (!blocked && !(await this.movePayment(tx, b))) blocked = 'PAYMENT';
       if (!blocked)
         try {
-          await this.allowed(tx, actor, b.storeId);
+          await this.allowed(tx, customer, b.storeId);
         } catch (e) {
           if (!(e instanceof DomainError)) throw e;
-          blocked = 'UNAVAILABLE';
+          // A restriction on the customer's account is not the shop's to see.
+          blocked = by === 'MERCHANT' ? 'STATE' : 'UNAVAILABLE';
         }
       const slots: RescheduleView['slots'] = [];
       if (!blocked && store) {
@@ -2610,8 +2636,8 @@ export class Engine {
           startAt < last;
           startAt += step
         ) {
-          const next = this.movedQuote(b, store, startAt, this.surchargeFor(b, store, startAt));
-          if (!(await this.moveProblem(tx, b, store, next, actor)))
+          const next = this.movedQuote(b, store, startAt, this.surchargeFor(b, store, startAt, by));
+          if (!(await this.moveProblem(tx, b, store, next, customer)))
             slots.push({
               startAt,
               endAt: next.endAt,
@@ -2620,12 +2646,14 @@ export class Engine {
             });
         }
       }
-      const nextFee = blocked ? undefined : nextCancellationFee(b.quote, currentFee, now);
+      // Moving at the shop's wish never costs the customer a fee, so there is none to announce.
+      const nextFee =
+        blocked || by === 'MERCHANT' ? undefined : nextCancellationFee(b.quote, currentFee, now);
       return {
         serverNow: now,
         bookingVersion: b.version,
         ...(blocked ? { blocked } : {}),
-        remaining: rescheduleRemaining(b),
+        remaining: rescheduleRemaining(b, by),
         currentFee,
         ...(nextFee ? { nextFee } : {}),
         slots,
@@ -2633,17 +2661,21 @@ export class Engine {
     });
   }
   /**
-   * Moves a confirmed visit: the customer picks a time and agrees to its total, the shop and the
-   * therapist both agree, and only then do the time, the total and the reservation change together.
+   * Moves a confirmed visit: the customer asks for a time and agrees to its total, or the shop
+   * suggests one. The customer, the shop and the therapist all have to agree, and only then do
+   * the time, the total and the reservation change together.
    */
   async rescheduleAction(actor: Actor, bookingId: string, input: unknown) {
     const data = rescheduleInput.parse(input);
-    if (['REQUEST', 'WITHDRAW'].includes(data.action)) this.role(actor, 'CUSTOMER');
-    else this.role(actor, 'MERCHANT', 'STAFF');
+    if (data.action === 'REQUEST') this.role(actor, 'CUSTOMER');
+    else if (data.action === 'PROPOSE') this.role(actor, 'MERCHANT');
+    else if (data.action === 'WITHDRAW') this.role(actor, 'CUSTOMER', 'MERCHANT');
+    else this.role(actor, 'CUSTOMER', 'MERCHANT', 'STAFF');
     return this.run(async (tx) => {
       const b = await this.getBooking(tx, actor, bookingId, data.version);
       const now = this.now();
-      if (data.action === 'REQUEST') return this.requestMove(tx, actor, b, data);
+      if (data.action === 'REQUEST' || data.action === 'PROPOSE')
+        return this.requestMove(tx, actor, b, data);
       const open = openReschedule(b);
       ensure(
         open && rescheduleStage(b),
@@ -2651,29 +2683,50 @@ export class Engine {
         'There is no request waiting for an answer.',
         409,
       );
+      // Whoever asked takes the request back; the others accept or decline it.
+      const asker = open.requestedBy ?? 'CUSTOMER';
+      ensure(
+        actor.role === 'STAFF' || (actor.role === asker) === (data.action === 'WITHDRAW'),
+        'FORBIDDEN',
+        data.action === 'WITHDRAW'
+          ? 'Only the side that asked can take the request back.'
+          : 'Your own request waits for the others to answer.',
+        403,
+      );
       if (data.action === 'WITHDRAW') {
         await closeReschedule(tx, b, 'WITHDRAWN', now);
-        return this.save(tx, b, actor, 'RESCHEDULE_WITHDRAWN');
+        return this.save(
+          tx,
+          b,
+          actor,
+          asker === 'MERCHANT' ? 'RESCHEDULE_PROPOSAL_WITHDRAWN' : 'RESCHEDULE_WITHDRAWN',
+        );
       }
-      const byStaff = actor.role === 'STAFF';
+      const answering = actor.role as 'CUSTOMER' | 'MERCHANT' | 'STAFF';
       if (data.action === 'DECLINE') {
         ensure(
-          !contentRuleIds(data.note).length,
+          answering === 'CUSTOMER' || data.note,
+          'REASON_REQUIRED',
+          'Explain why the time does not suit.',
+        );
+        ensure(
+          !contentRuleIds(data.note ?? '').length,
           'CONTENT_BLOCKED',
           'Explain why the time does not suit without this wording.',
         );
-        open.declinedBy = byStaff ? 'STAFF' : 'MERCHANT';
-        open.note = data.note;
+        open.declinedBy = answering;
+        if (data.note) open.note = data.note;
         await closeReschedule(tx, b, 'DECLINED', now);
         // The reason stays on the order for those who may read it, not in the shared audit.
         return this.save(tx, b, actor, 'RESCHEDULE_DECLINED');
       }
       ensure(
-        !(byStaff ? open.staffAgreedAt : open.shopAgreedAt),
+        rescheduleAwaits(open).includes(answering),
         'INVALID_STATE',
         'You already agreed. The other side has not answered yet.',
         409,
       );
+      if (answering === 'CUSTOMER') await this.allowed(tx, actor, b.storeId);
       const store = await tx.get<Store>('stores', b.storeId);
       const p = await this.movePayment(tx, b);
       ensure(p, 'PAYMENT_REQUIRED', 'The payment guarantee must be valid first.', 402);
@@ -2694,20 +2747,23 @@ export class Engine {
         open.resourceId = await this.bedFor(tx, b, store, next, open.resourceId);
         ensure(open.resourceId, 'RESOURCE_UNAVAILABLE', moveProblems.RESOURCE_UNAVAILABLE, 409);
       }
-      // One person runs a SOLO shop, so one answer covers the shop and the therapist.
-      const solo =
-        b.acceptanceMode === 'SOLO' &&
-        store.acceptanceMode === 'SOLO' &&
-        store.ownerStaffId === b.assignedStaffId;
-      if (byStaff || solo) open.staffAgreedAt = now;
-      if (!byStaff || solo) open.shopAgreedAt = now;
-      if (!open.staffAgreedAt || !open.shopAgreedAt) {
+      if (answering === 'CUSTOMER') open.customerAgreedAt = now;
+      else {
+        const both = this.answersForBoth(b, store);
+        if (answering === 'STAFF' || both) open.staffAgreedAt ??= now;
+        if (answering === 'MERCHANT' || both) open.shopAgreedAt ??= now;
+      }
+      if (rescheduleAwaits(open).length) {
         await this.holdMove(tx, b, next, open);
         return this.save(
           tx,
           b,
           actor,
-          byStaff ? 'RESCHEDULE_STAFF_AGREED' : 'RESCHEDULE_SHOP_AGREED',
+          {
+            CUSTOMER: 'RESCHEDULE_CUSTOMER_AGREED',
+            MERCHANT: 'RESCHEDULE_SHOP_AGREED',
+            STAFF: 'RESCHEDULE_STAFF_AGREED',
+          }[answering],
         );
       }
       open.status = 'ACCEPTED';
@@ -2750,11 +2806,27 @@ export class Engine {
     tx: Records,
     actor: Actor,
     b: Booking,
-    data: { startAt: number; expectedTotal: number; expectedFee: number },
+    data: { startAt: number; expectedTotal: number } & (
+      { action: 'REQUEST'; expectedFee: number } | { action: 'PROPOSE'; reason: string }
+    ),
   ) {
-    await this.allowed(tx, actor, b.storeId);
+    const by = data.action === 'PROPOSE' ? 'MERCHANT' : 'CUSTOMER',
+      customer = this.movingCustomer(actor, b);
+    try {
+      await this.allowed(tx, customer, b.storeId);
+    } catch (e) {
+      // The shop learns only that this order stays as it is, not why.
+      if (!(e instanceof DomainError) || by === 'CUSTOMER') throw e;
+      throw new DomainError('RESCHEDULE_UNAVAILABLE', 'This booking can no longer be moved.', 409);
+    }
+    if (data.action === 'PROPOSE')
+      ensure(
+        !contentRuleIds(data.reason).length,
+        'CONTENT_BLOCKED',
+        'Explain the suggestion without this wording.',
+      );
     const now = this.now(),
-      blocked = rescheduleBlock(b, now);
+      blocked = rescheduleBlock(b, now, by);
     ensure(
       !blocked,
       blocked === 'PENDING' ? 'INVALID_STATE' : 'RESCHEDULE_UNAVAILABLE',
@@ -2767,9 +2839,15 @@ export class Engine {
     const p = await this.movePayment(tx, b);
     ensure(p, 'PAYMENT_REQUIRED', 'Renew the payment guarantee first.', 402);
     ensure(store, 'LISTING_UNAVAILABLE', 'This shop is unavailable.', 409);
-    const next = this.movedQuote(b, store, data.startAt, this.surchargeFor(b, store, data.startAt));
-    const { fee } = this.cancellationCost(actor, b);
-    const problem = await this.moveProblem(tx, b, store, next, actor);
+    const next = this.movedQuote(
+      b,
+      store,
+      data.startAt,
+      this.surchargeFor(b, store, data.startAt, by),
+    );
+    // Nothing is kept for a time the shop asked for; what an earlier move kept stays as it was.
+    const fee = data.action === 'PROPOSE' ? 0 : this.cancellationCost(actor, b).fee;
+    const problem = await this.moveProblem(tx, b, store, next, customer);
     ensure(
       !problem,
       problem ?? '',
@@ -2777,13 +2855,21 @@ export class Engine {
       problem === 'L3_REQUIRED' ? 403 : problem === 'INVALID_TIME' ? 400 : 409,
     );
     ensure(
-      next.total === data.expectedTotal && fee === data.expectedFee,
+      next.total === data.expectedTotal && (data.action === 'PROPOSE' || fee === data.expectedFee),
       'RESCHEDULE_PRICE_CHANGED',
       'Review the new total and the cancellation fee before continuing.',
       409,
     );
     const request: VisitReschedule = {
       id: id('reschedule'),
+      ...(data.action === 'PROPOSE'
+        ? {
+            requestedBy: 'MERCHANT',
+            reason: data.reason,
+            shopAgreedAt: now,
+            ...(this.answersForBoth(b, store) ? { staffAgreedAt: now } : {}),
+          }
+        : {}),
       status: 'PENDING',
       startAt: next.startAt,
       endAt: next.endAt,
@@ -2814,7 +2900,7 @@ export class Engine {
       tx,
       b,
       actor,
-      'RESCHEDULE_REQUESTED',
+      data.action === 'PROPOSE' ? 'RESCHEDULE_PROPOSED' : 'RESCHEDULE_REQUESTED',
       `from=${request.previousStartAt};to=${request.startAt};total=${request.total}`,
     );
   }

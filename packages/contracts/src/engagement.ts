@@ -27,8 +27,10 @@ export type InboxItem = {
   token: string;
   unread: boolean;
   replies: number;
-  /** Where the customer's request for another time stands, when that is the latest news. */
+  /** Where a request for another time stands, when that is the latest news. */
   move?: import('./index.js').VisitReschedule['status'];
+  /** The shop suggested that time, so the customer is the one asked. */
+  moveByShop?: boolean;
 };
 export type CustomerInbox = {
   items: InboxItem[];

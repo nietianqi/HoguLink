@@ -283,6 +283,18 @@ export const discoveryArticles: DiscoveryArticle[] = [
         ),
       },
       {
+        heading: text(
+          '店铺提议改时间时',
+          '店舗から日時変更を提案されたとき',
+          'If the shop suggests another time',
+        ),
+        text: text(
+          '店铺有特殊情况时，可能会写明原因，提议另一个时间。你和技师都同意后才会改；你不同意或没有回应，预约保持原时间，也不产生费用。由店铺提议的改期，合计不会高于现在，也不会把原时间的取消费保留下来。同意之前，请先看清新时间可以免费取消到什么时候。',
+          '店舗の都合で、理由を添えて別の日時を提案されることがあります。お客様と担当者の両方が承諾した場合だけ変更されます。断っても、回答しなくても、予約は元の日時のままで、費用はかかりません。店舗からの提案による変更では、合計は今より高くならず、変更前のキャンセル料も残りません。承諾する前に、新しい日時でいつまで無料でキャンセルできるかをご確認ください。',
+          'A shop may suggest another time and explain why. The visit moves only if you and the therapist both agree. If you decline or do not answer, your booking keeps its time and nothing is charged. When the shop suggests the change, your total never goes up and no cancellation fee is carried over. Before you agree, check until when you can cancel the new time free.',
+        ),
+      },
+      {
         heading: text('取消要多少钱', 'キャンセル料の目安', 'What cancelling costs'),
         text: text(
           '店铺受理前取消免费。受理后，按店铺的取消条件计算。例如，有的店铺在开始2小时前免费，之后收30%；有的在24小时前免费，之后收30%，不足3小时收50%。比例都不含交通费。具体条件在店铺页和预约页都能看到，确认取消前也会显示这次的金额。',

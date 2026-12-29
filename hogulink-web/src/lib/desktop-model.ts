@@ -31,12 +31,12 @@ export const nominatedTotal = (
 ) => effectiveServicePrice(offering, now).price + transportFee + fee;
 export function needsAttention(b: Booking, role: Role): boolean {
   if (['COMPLETED', 'CANCELLED', 'REJECTED', 'EXPIRED'].includes(b.status)) return false;
+  if (rescheduleToAnswer(b, role)) return true;
   if (role === 'CUSTOMER')
     return (
       b.status === 'AWAITING_COMPLETION' ||
       (b.replacementConsent === 'PENDING' && !!b.proposedListingId)
     );
-  if (rescheduleToAnswer(b, role)) return true;
   if (role === 'STAFF')
     return (
       ['ACCEPTED', 'CONFIRMED'].includes(b.status) &&
